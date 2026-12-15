@@ -57,7 +57,8 @@
       display: flex;
       flex-direction: column;
       width: 100%;
-      height: 100%;
+      height: 100vh;
+      height: 100dvh;
     }
 
     .ico {
@@ -177,7 +178,7 @@
     .viewport {
       position: relative;
       flex: 1;
-      min-height: 0;
+      min-height: 120px;
       background: var(--bg-canvas);
       overflow: hidden;
       touch-action: none;
@@ -983,6 +984,7 @@
     // 3. БЕЗОПАСНОЕ ХРАНИЛИЩЕ И TELEGRAM WEBAPP
     // =========================================================================
     const memoryStorage = {};
+    let storageErrorShown = false;
 
     function safeStorageGet(key) {
       try {
@@ -990,7 +992,12 @@
           const val = window.localStorage.getItem(key);
           if (val !== null) return val;
         }
-      } catch (e) {}
+      } catch (err) {
+        if (!storageErrorShown) {
+          storageErrorShown = true;
+          try { alert('localStorage read error: ' + err.message); } catch (_) {}
+        }
+      }
       return Object.prototype.hasOwnProperty.call(memoryStorage, key) ? memoryStorage[key] : null;
     }
 
@@ -1000,19 +1007,26 @@
         if (typeof window !== 'undefined' && window.localStorage) {
           window.localStorage.setItem(key, String(value));
         }
-      } catch (e) {}
+      } catch (err) {
+        if (!storageErrorShown) {
+          storageErrorShown = true;
+          try { alert('localStorage write error: ' + err.message); } catch (_) {}
+        }
+      }
     }
 
-    const tg = (typeof window !== 'undefined' && window.Telegram && window.Telegram.WebApp)
-      ? window.Telegram.WebApp
-      : null;
-
+    let tg = null;
     try {
+      tg = (typeof window !== 'undefined' && window.Telegram && window.Telegram.WebApp)
+        ? window.Telegram.WebApp
+        : null;
       if (tg) {
         if (typeof tg.ready === 'function') tg.ready();
         if (typeof tg.expand === 'function') tg.expand();
       }
-    } catch (e) {}
+    } catch (err) {
+      try { alert('Telegram.WebApp init error: ' + err.message); } catch (_) {}
+    }
 
     function applyTheme() {
       try {
@@ -1020,20 +1034,29 @@
           ? tg.colorScheme
           : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         document.documentElement.setAttribute('data-theme', scheme);
-      } catch (e) {
+      } catch (err) {
         document.documentElement.setAttribute('data-theme', 'light');
+        try { alert('Theme error: ' + err.message); } catch (_) {}
       }
     }
     applyTheme();
+
     try {
       if (tg && typeof tg.onEvent === 'function') {
         tg.onEvent('themeChanged', applyTheme);
+        tg.onEvent('viewportChanged', () => {
+          try { resizeCanvas(); } catch (_) {}
+        });
       }
-    } catch (e) {}
+    } catch (err) {
+      try { alert('Telegram.WebApp onEvent error: ' + err.message); } catch (_) {}
+    }
 
     function getTgUser() {
       try {
-        const tgUserObj = window.Telegram?.WebApp?.initDataUnsafe?.user;
+        const tgUserObj = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe
+          ? window.Telegram.WebApp.initDataUnsafe.user
+          : null;
         if (tgUserObj && tgUserObj.id) {
           return {
             id: Number(tgUserObj.id),
@@ -1041,7 +1064,9 @@
             first_name: tgUserObj.first_name || 'Игрок'
           };
         }
-      } catch (e) {}
+      } catch (err) {
+        try { alert('Telegram user read error: ' + err.message); } catch (_) {}
+      }
 
       let fallbackId = safeStorageGet('groundd_guest_id');
       if (!fallbackId) {
@@ -1059,19 +1084,20 @@
     const isAdmin = ADMIN_IDS.includes(Number(tgUser.id));
 
     // =========================================================================
-    // 4. SUPABASE КЛИЕНТ (БЕЗОПАСНАЯ ИНИЦИАЛИЗАЦИЯ)
+    // 4. SUPABASE КЛИЕНТ
     // =========================================================================
     let sb = null;
     try {
       if (
+        typeof window !== 'undefined' &&
         window.supabase &&
         typeof window.supabase.createClient === 'function' &&
         SUPABASE_URL.startsWith('http')
       ) {
         sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
       }
-    } catch (e) {
-      console.error('Supabase init error:', e);
+    } catch (err) {
+      try { alert('Supabase init error: ' + err.message); } catch (_) {}
     }
 
     // =========================================================================
@@ -1098,7 +1124,7 @@
     const MAX_ZOOM = 42;
 
     let selectedColor = PALETTE[8];
-    let activeMode = 'tap'; // 'tap' | 'brush' | 'eyedropper' | 'eraser'
+    let activeMode = 'tap';
     let prevDrawMode = 'tap';
     let eraserSize = 1;
     let gridManual = false;
@@ -1145,14 +1171,14 @@
 
     function haptic(type) {
       try {
-        const hf = window.Telegram?.WebApp?.HapticFeedback;
+        const hf = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback;
         if (!hf) return;
         if (type === 'success' || type === 'error' || type === 'warning') {
           hf.notificationOccurred(type);
         } else {
           hf.impactOccurred(type || 'light');
         }
-      } catch (e) {}
+      } catch (err) {}
     }
 
     function formatTimeAgo(isoStr) {
@@ -1191,16 +1217,17 @@
         energy = clamp(Number(parsed.energy ?? MAX_ENERGY), 0, MAX_ENERGY);
         nextRegenAt = parsed.nextRegenAt ? Number(parsed.nextRegenAt) : null;
         recalcEnergy();
-      } catch (e) {
+      } catch (err) {
         energy = MAX_ENERGY;
         nextRegenAt = null;
+        try { alert('loadEnergy error: ' + err.message); } catch (_) {}
       }
     }
 
     function saveEnergy() {
       try {
         safeStorageSet(ENERGY_STORAGE_KEY, JSON.stringify({ energy, nextRegenAt }));
-      } catch (e) {}
+      } catch (err) {}
     }
 
     function recalcEnergy() {
@@ -1873,8 +1900,8 @@
               });
             }
           });
-      } catch (e) {
-        console.error('subscribeRealtime error:', e);
+      } catch (err) {
+        try { alert('Realtime error: ' + err.message); } catch (_) {}
       }
     }
 
@@ -1900,7 +1927,7 @@
             haptic('error');
             return;
           }
-        } catch (e) {}
+        } catch (err) {}
       }
 
       if (!spendEnergy(pixelsToPlace.length)) {
@@ -1957,7 +1984,7 @@
         } else {
           haptic('success');
         }
-      } catch (e) {
+      } catch (err) {
         haptic('error');
         showToast('Ошибка сети');
       }
@@ -2194,11 +2221,15 @@
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(shareUrl).catch(() => {});
         }
-      } catch (e) {}
-      if (tg && typeof tg.openTelegramLink === 'function') {
-        tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`);
-      } else {
-        showToast(`Ссылка скопирована: ${shareUrl}`);
+      } catch (err) {}
+      try {
+        if (tg && typeof tg.openTelegramLink === 'function') {
+          tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`);
+        } else {
+          showToast(`Ссылка скопирована: ${shareUrl}`);
+        }
+      } catch (err) {
+        alert('Share error: ' + err.message);
       }
       haptic('light');
     });
@@ -2403,7 +2434,10 @@
     function handleStartParam() {
       try {
         const urlParams = new URLSearchParams(window.location.search);
-        const startParam = window.Telegram?.WebApp?.initDataUnsafe?.start_param
+        const tgStart = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe
+          ? window.Telegram.WebApp.initDataUnsafe.start_param
+          : null;
+        const startParam = tgStart
           || urlParams.get('tgWebAppStartParam')
           || urlParams.get('startapp');
 
@@ -2414,46 +2448,69 @@
             return true;
           }
         }
-      } catch (e) {}
+      } catch (err) {
+        try { alert('startParam error: ' + err.message); } catch (_) {}
+      }
       return false;
     }
 
     window.addEventListener('resize', resizeCanvas);
 
     async function bootstrap() {
-      buildPalette();
-      loadEnergy();
-      updateEnergyUI();
-      resizeCanvas();
-
-      if (!handleStartParam()) {
-        fitCameraToCenter();
-      }
-
-      requestAnimationFrame(() => {
+      // 1. Гарантированная отрисовка палитры и холста до любых сетевых запросов
+      try {
+        buildPalette();
+        loadEnergy();
+        updateEnergyUI();
         resizeCanvas();
         if (!handleStartParam()) {
           fitCameraToCenter();
         }
-      });
+        requestAnimationFrame(() => {
+          try {
+            resizeCanvas();
+            if (!handleStartParam()) {
+              fitCameraToCenter();
+            }
+          } catch (err) {
+            alert('Render frame error: ' + err.message);
+          }
+        });
+        setTimeout(() => {
+          try { resizeCanvas(); } catch (_) {}
+        }, 150);
+      } catch (err) {
+        alert('UI init error: ' + err.message);
+      }
 
-      await Promise.all([
-        initPlayer(),
-        loadGameConfig(),
-        loadPixelHistoryCount(),
-        loadAllPixels()
-      ]);
-
-      checkGameStatus();
-      subscribeRealtime();
-
-      setInterval(() => {
-        updateEnergyUI();
+      // 2. Синхронизация с Supabase
+      try {
+        await Promise.all([
+          initPlayer(),
+          loadGameConfig(),
+          loadPixelHistoryCount(),
+          loadAllPixels()
+        ]);
         checkGameStatus();
+        subscribeRealtime();
+      } catch (err) {
+        alert('Supabase sync error: ' + err.message);
+      }
+
+      // 3. Таймер обновления
+      setInterval(() => {
+        try {
+          updateEnergyUI();
+          checkGameStatus();
+        } catch (err) {}
       }, 1000);
     }
 
-    bootstrap();
+    try {
+      bootstrap();
+    } catch (err) {
+      alert('Bootstrap error: ' + err.message);
+    }
   </script>
 </body>
 </html>
