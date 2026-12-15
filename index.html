@@ -8,37 +8,31 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg-primary: #f4f6f9;
-      --bg-surface: #ffffff;
-      --bg-elevated: #eef1f5;
-      --text-primary: #111827;
-      --text-secondary: #6b7280;
-      --border-color: rgba(0, 0, 0, 0.1);
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
-      --accent-text: #ffffff;
+      --bg-bar: #ffffff;
+      --bg-pill: #eef1f5;
+      --bg-canvas: #e5e8ed;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --border: rgba(0, 0, 0, 0.09);
+      --accent: #2b7de9;
+      --accent-active: #1d68cc;
       --danger: #ef4444;
       --success: #22c55e;
-      --warning: #f59e0b;
-      --shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-      --canvas-bg: #dce2ea;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
     }
 
     [data-theme="dark"] {
-      --bg-primary: #0f172a;
-      --bg-surface: #1e293b;
-      --bg-elevated: #283548;
-      --text-primary: #f8fafc;
-      --text-secondary: #94a3b8;
-      --border-color: rgba(255, 255, 255, 0.12);
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-      --accent-text: #ffffff;
+      --bg-bar: #17212b;
+      --bg-pill: #232e3c;
+      --bg-canvas: #1c2733;
+      --text-main: #f5f5f5;
+      --text-muted: #8b9bb4;
+      --border: rgba(255, 255, 255, 0.08);
+      --accent: #3182ce;
+      --accent-active: #2563eb;
       --danger: #f87171;
-      --success: #4ade80;
-      --warning: #fbbf24;
-      --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-      --canvas-bg: #0b1120;
+      --success: #34d399;
+      --shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
     }
 
     * {
@@ -53,155 +47,126 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: var(--bg-primary);
-      color: var(--text-primary);
+      background: var(--bg-bar);
+      color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       font-size: 13px;
-      line-height: 1.35;
     }
 
-    .app-shell {
+    .app {
       display: flex;
       flex-direction: column;
       width: 100%;
       height: 100%;
     }
 
-    /* Top HUD */
-    .top-bar {
-      background: var(--bg-surface);
-      border-bottom: 1px solid var(--border-color);
-      padding: 8px 10px;
+    /* TOP HUD */
+    .top-hud {
+      background: var(--bg-bar);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px 6px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
-      z-index: 20;
+      gap: 6px;
       flex-shrink: 0;
+      z-index: 20;
     }
 
-    .stats-row {
+    .hud-stats {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .stat-pill {
-      display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-color);
-      border-radius: 999px;
-      padding: 4px 10px;
-      font-weight: 600;
-      font-size: 12px;
-      white-space: nowrap;
+      flex-wrap: nowrap;
+      overflow: hidden;
     }
 
-    .online-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--success);
-      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-pill);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
       flex-shrink: 0;
     }
 
-    .energy-wrap {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex: 1;
-      min-width: 180px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-color);
-      border-radius: 10px;
-      padding: 4px 10px;
+    .dot-online {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      flex-shrink: 0;
     }
 
-    .energy-text {
-      font-weight: 700;
-      font-size: 12px;
-      white-space: nowrap;
-    }
-
-    .energy-bar-bg {
+    .energy-progress-track {
       flex: 1;
-      height: 8px;
-      background: rgba(128, 128, 128, 0.22);
+      min-width: 28px;
+      height: 5px;
+      background: var(--bg-pill);
       border-radius: 999px;
       overflow: hidden;
     }
 
-    .energy-bar-fill {
+    .energy-progress-fill {
       height: 100%;
       width: 100%;
-      background: linear-gradient(90deg, #2563eb, #38bdf8);
+      background: #2b82f6;
       border-radius: 999px;
       transition: width 0.2s ease;
     }
 
-    .energy-timer {
-      font-variant-numeric: tabular-nums;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--accent);
-      min-width: 38px;
-      text-align: right;
-    }
-
-    .tools-row {
+    .hud-icons {
       display: flex;
       align-items: center;
       gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .tools-row::-webkit-scrollbar {
-      display: none;
     }
 
-    .tool-btn {
+    .icon-tool-btn {
+      width: 32px;
+      height: 30px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 8px;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 5px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border-color);
-      background: var(--bg-elevated);
-      color: var(--text-primary);
-      font-size: 12px;
-      font-weight: 600;
+      justify-content: center;
       cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-      transition: background 0.15s, border-color 0.15s;
+      transition: background 0.15s, color 0.15s;
     }
-
-    .tool-btn.active {
-      background: var(--accent);
-      color: var(--accent-text);
-      border-color: var(--accent);
+    .icon-tool-btn:hover {
+      background: var(--bg-pill);
+      color: var(--text-main);
     }
-
-    .tool-btn.admin-only {
-      border-color: rgba(239, 68, 68, 0.45);
+    .icon-tool-btn.active {
+      background: var(--bg-pill);
+      color: var(--accent);
+    }
+    .icon-tool-btn.admin-btn {
       color: var(--danger);
     }
-    .tool-btn.admin-only.active {
-      background: var(--danger);
-      color: #fff;
-      border-color: var(--danger);
+    .icon-tool-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
-    /* Canvas Viewport */
-    .viewport-wrap {
+    /* VIEWPORT */
+    .viewport {
       position: relative;
       flex: 1;
+      min-height: 0;
+      background: var(--bg-canvas);
       overflow: hidden;
-      background: var(--canvas-bg);
       touch-action: none;
     }
 
@@ -212,260 +177,319 @@
       cursor: crosshair;
     }
 
-    .crosshair-overlay {
+    .crosshair {
       position: absolute;
       top: 50%;
       left: 50%;
+      width: 22px;
+      height: 22px;
       transform: translate(-50%, -50%);
       pointer-events: none;
-      width: 26px;
-      height: 26px;
       display: none;
       z-index: 5;
     }
-    .crosshair-overlay.visible {
+    .crosshair.visible {
       display: block;
     }
-    .crosshair-overlay::before,
-    .crosshair-overlay::after {
+    .crosshair::before,
+    .crosshair::after {
       content: "";
       position: absolute;
       background: rgba(239, 68, 68, 0.9);
       box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
     }
-    .crosshair-overlay::before {
+    .crosshair::before {
       left: 50%;
       top: 0;
-      width: 2px;
+      width: 1.5px;
       height: 100%;
       transform: translateX(-50%);
     }
-    .crosshair-overlay::after {
+    .crosshair::after {
       top: 50%;
       left: 0;
-      height: 2px;
+      height: 1.5px;
       width: 100%;
       transform: translateY(-50%);
     }
 
-    .zoom-controls {
+    /* Bottom-right stacked zoom pill (exact match) */
+    .zoom-stack {
       position: absolute;
-      right: 10px;
-      top: 10px;
+      right: 12px;
+      bottom: 14px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      background: var(--bg-bar);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
       z-index: 10;
     }
 
-    .zoom-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      border: 1px solid var(--border-color);
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      font-size: 17px;
-      font-weight: 700;
+    .zoom-stack button {
+      width: 38px;
+      height: 38px;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 18px;
+      font-weight: 500;
       cursor: pointer;
-      box-shadow: var(--shadow);
       display: flex;
       align-items: center;
       justify-content: center;
     }
-
-    .zoom-badge {
-      text-align: center;
-      font-size: 10px;
-      font-weight: 700;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-color);
-      border-radius: 6px;
-      padding: 2px 4px;
-      color: var(--text-secondary);
+    .zoom-stack button + button {
+      border-top: 1px solid var(--border);
+    }
+    .zoom-stack button:active {
+      background: var(--bg-pill);
+    }
+    .zoom-stack svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     .status-banner {
       position: absolute;
-      left: 50%;
       top: 10px;
+      left: 50%;
       transform: translateX(-50%);
       background: rgba(239, 68, 68, 0.95);
-      color: #ffffff;
+      color: #fff;
       padding: 6px 14px;
       border-radius: 999px;
-      font-weight: 700;
       font-size: 12px;
+      font-weight: 700;
       box-shadow: var(--shadow);
-      z-index: 12;
       display: none;
+      z-index: 12;
       white-space: nowrap;
     }
     .status-banner.visible {
       display: block;
     }
 
-    .admin-eraser-bar {
+    .eraser-float {
       position: absolute;
-      left: 10px;
       top: 10px;
-      background: var(--bg-surface);
+      left: 10px;
+      background: var(--bg-bar);
       border: 1px solid var(--danger);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 6px 8px;
       box-shadow: var(--shadow);
-      z-index: 12;
       display: none;
-      flex-direction: column;
+      align-items: center;
       gap: 6px;
+      z-index: 12;
     }
-    .admin-eraser-bar.visible {
+    .eraser-float.visible {
       display: flex;
     }
 
-    /* Bottom Controls & Palette */
+    /* BOTTOM DOCK (exact compact 3-row layout) */
     .bottom-dock {
-      background: var(--bg-surface);
-      border-top: 1px solid var(--border-color);
-      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      background: var(--bg-bar);
+      border-top: 1px solid var(--border);
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       gap: 8px;
-      z-index: 20;
       flex-shrink: 0;
+      z-index: 20;
     }
 
-    .palette-grid {
-      display: grid;
-      grid-template-columns: repeat(12, 1fr);
-      gap: 5px;
-    }
-
-    .swatch {
-      aspect-ratio: 1 / 1;
-      border-radius: 6px;
-      border: 2px solid transparent;
-      box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.35);
-      cursor: pointer;
-      transition: transform 0.1s;
-    }
-    .swatch.active {
-      border-color: var(--accent);
-      transform: scale(1.12);
-      box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--accent);
-    }
-
-    .action-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .mode-group {
-      display: inline-flex;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-color);
-      border-radius: 10px;
-      padding: 2px;
-      gap: 2px;
-    }
-
-    .mode-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-secondary);
-      padding: 6px 9px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .mode-btn.active {
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
-    }
-
-    .confirm-btn {
-      flex: 1;
-      min-width: 140px;
-      border: none;
-      border-radius: 10px;
-      background: var(--accent);
-      color: var(--accent-text);
-      padding: 9px 14px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: opacity 0.15s, background 0.15s;
-    }
-    .confirm-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .clear-draft-btn {
-      border: 1px solid var(--border-color);
-      background: var(--bg-elevated);
-      color: var(--text-primary);
-      border-radius: 10px;
-      padding: 9px 10px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      display: none;
-    }
-    .clear-draft-btn.visible {
-      display: inline-block;
-    }
-
-    .inspect-row {
+    .inspect-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding-top: 4px;
-      border-top: 1px solid var(--border-color);
-      font-size: 12px;
     }
 
-    .inspect-info {
+    .inspect-left {
       display: flex;
       align-items: center;
       gap: 8px;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
+      min-width: 0;
       flex: 1;
     }
 
-    .inspect-color-dot {
+    .inspect-dot {
       width: 14px;
       height: 14px;
       border-radius: 4px;
-      border: 1px solid rgba(128, 128, 128, 0.4);
+      border: 1px solid rgba(128, 128, 128, 0.35);
       flex-shrink: 0;
     }
 
-    .inspect-actions {
+    .inspect-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .inspect-label strong {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .inspect-right {
       display: flex;
+      align-items: center;
       gap: 6px;
       flex-shrink: 0;
     }
 
-    .mini-btn {
-      border: 1px solid var(--border-color);
-      background: var(--bg-elevated);
-      color: var(--text-primary);
+    .chip-btn {
+      height: 28px;
+      padding: 0 10px;
       border-radius: 8px;
-      padding: 4px 9px;
-      font-size: 11px;
+      border: none;
+      background: var(--bg-pill);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .chip-btn.icon-only {
+      width: 30px;
+      padding: 0;
+    }
+    .chip-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .chip-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Single-row horizontal scrollable palette */
+    .palette-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 3px 2px;
+      scrollbar-width: none;
+    }
+    .palette-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .swatch {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      border: 2px solid transparent;
+      box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.25);
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .swatch.active {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px var(--accent);
+      transform: scale(1.06);
+    }
+
+    /* Mode + Confirm row */
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-pill);
+      border-radius: 11px;
+      padding: 3px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
+    .seg-btn.active {
+      background: var(--bg-bar);
+      color: var(--text-main);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+    }
 
-    /* Modals */
+    .confirm-btn {
+      flex: 1;
+      height: 36px;
+      border: none;
+      border-radius: 11px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 0 12px;
+    }
+    .confirm-btn:active:not(:disabled) {
+      background: var(--accent-active);
+    }
+    .confirm-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .clear-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 11px;
+      background: var(--bg-pill);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .clear-btn.visible {
+      display: inline-flex;
+    }
+
+    /* MODALS */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -473,7 +497,7 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 14px;
+      padding: 16px;
       z-index: 100;
     }
     .modal-backdrop.open {
@@ -482,11 +506,11 @@
 
     .modal-card {
       width: 100%;
-      max-width: 440px;
-      max-height: 88vh;
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      border: 1px solid var(--border-color);
+      max-width: 420px;
+      max-height: 86vh;
+      background: var(--bg-bar);
+      color: var(--text-main);
+      border: 1px solid var(--border);
       border-radius: 16px;
       box-shadow: var(--shadow);
       display: flex;
@@ -496,7 +520,7 @@
 
     .modal-header {
       padding: 12px 16px;
-      border-bottom: 1px solid var(--border-color);
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -505,13 +529,13 @@
     }
 
     .modal-close {
-      background: var(--bg-elevated);
-      border: none;
-      color: var(--text-primary);
       width: 28px;
       height: 28px;
       border-radius: 8px;
-      font-size: 16px;
+      border: none;
+      background: var(--bg-pill);
+      color: var(--text-main);
+      font-size: 15px;
       cursor: pointer;
     }
 
@@ -526,14 +550,14 @@
     .field-group {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
     }
     .field-label {
       display: flex;
       justify-content: space-between;
       font-size: 12px;
       font-weight: 600;
-      color: var(--text-secondary);
+      color: var(--text-muted);
     }
 
     input[type="range"] {
@@ -558,9 +582,9 @@
       cursor: pointer;
     }
     .btn-secondary {
-      background: var(--bg-elevated);
-      color: var(--text-primary);
-      border: 1px solid var(--border-color);
+      background: var(--bg-pill);
+      color: var(--text-main);
+      border: 1px solid var(--border);
       border-radius: 9px;
       padding: 8px 12px;
       font-weight: 600;
@@ -583,20 +607,19 @@
       cursor: pointer;
     }
 
-    .timelapse-canvas-wrap {
+    .tl-box {
       display: flex;
       justify-content: center;
-      background: var(--bg-elevated);
+      background: var(--bg-pill);
       border-radius: 10px;
       padding: 10px;
-      border: 1px solid var(--border-color);
     }
     #timelapseCanvas {
-      width: 260px;
-      height: 260px;
+      width: 240px;
+      height: 240px;
       image-rendering: pixelated;
       background: #ffffff;
-      border: 1px solid var(--border-color);
+      border: 1px solid var(--border);
     }
 
     .log-list {
@@ -608,9 +631,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 7px 10px;
-      background: var(--bg-elevated);
+      padding: 8px 10px;
+      background: var(--bg-pill);
       border-radius: 9px;
       font-size: 12px;
       cursor: pointer;
@@ -618,19 +640,19 @@
 
     .toast {
       position: fixed;
-      bottom: 130px;
+      bottom: 140px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(17, 24, 39, 0.92);
-      color: #ffffff;
-      padding: 8px 14px;
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      padding: 7px 14px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
-      z-index: 200;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s;
+      z-index: 200;
     }
     .toast.show {
       opacity: 1;
@@ -638,97 +660,112 @@
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Top Panel -->
-    <header class="top-bar">
-      <div class="stats-row">
-        <div class="stat-pill" title="Игроков онлайн">
-          <span class="online-dot"></span>
+  <div class="app">
+    <!-- TOP HUD -->
+    <header class="top-hud">
+      <div class="hud-stats">
+        <div class="pill" title="Игроков онлайн">
+          <span class="dot-online"></span>
           <span id="onlineCount">1</span>
         </div>
-        <div class="stat-pill" title="Всего поставлено пикселей">
-          🎨 <span id="progressText">0 / 45 000</span>
+        <div class="pill" title="Поставлено пикселей / Цель">
+          <span id="progressText">0 / 45 000</span>
         </div>
-        <div class="stat-pill" title="До конца батла">
-          ⏳ <span id="countdownText">72:00:00</span>
+        <div class="pill" title="Обратный отсчёт 72ч">
+          <span id="countdownText">72:00:00</span>
         </div>
-        <div class="energy-wrap">
-          <span class="energy-text">⚡ <span id="energyText">40/40</span></span>
-          <div class="energy-bar-bg">
-            <div class="energy-bar-fill" id="energyFill"></div>
-          </div>
-          <span class="energy-timer" id="energyTimer">FULL</span>
+        <div class="pill" title="Энергия и восстановление">
+          <span id="energyText">40/40</span>
+          <span style="opacity:0.45;">·</span>
+          <span id="energyTimer">FULL</span>
+        </div>
+        <div class="energy-progress-track">
+          <div class="energy-progress-fill" id="energyFill"></div>
         </div>
       </div>
 
-      <div class="tools-row">
-        <button class="tool-btn" id="btnTimelapse">🎬 Таймлапс</button>
-        <button class="tool-btn" id="btnStencil">🖼️ Трафарет</button>
-        <button class="tool-btn" id="btnGrid">▦ Сетка</button>
-        <button class="tool-btn" id="btnExport">💾 Скачать карту</button>
-        <button class="tool-btn" id="btnInfo">ℹ️ Инфо</button>
-        <button class="tool-btn admin-only" id="btnAdmin" style="display:none;">🛡️ Админ</button>
+      <div class="hud-icons">
+        <button class="icon-tool-btn" id="btnTimelapse" title="Таймлапс">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="icon-tool-btn" id="btnStencil" title="Трафарет">
+          <svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="2.5"/></svg>
+        </button>
+        <button class="icon-tool-btn" id="btnInfo" title="Информация">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="11"/><circle cx="12" cy="8" r="0.6" fill="currentColor"/></svg>
+        </button>
+        <button class="icon-tool-btn" id="btnGrid" title="Сетка">
+          <svg viewBox="0 0 24 24"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
+        </button>
+        <button class="icon-tool-btn" id="btnExport" title="Скачать карту">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button class="icon-tool-btn admin-btn" id="btnAdmin" title="Админ-панель" style="display:none;">
+          <svg viewBox="0 0 24 24"><path d="M12 3l7 4v5c0 5-3.5 8.5-7 9-3.5-.5-7-4-7-9V7l7-4z"/></svg>
+        </button>
       </div>
     </header>
 
-    <!-- Main Canvas -->
-    <main class="viewport-wrap" id="viewportWrap">
+    <!-- CANVAS VIEWPORT -->
+    <main class="viewport" id="viewportWrap">
       <canvas id="mainCanvas"></canvas>
-      <div class="crosshair-overlay visible" id="crosshairOverlay"></div>
-
+      <div class="crosshair visible" id="crosshairOverlay"></div>
       <div class="status-banner" id="statusBanner"></div>
 
-      <div class="admin-eraser-bar" id="adminEraserBar">
-        <div style="font-weight:700;font-size:11px;color:var(--danger);">Ластик админа</div>
-        <div class="btn-row">
-          <button class="mini-btn eraser-size-btn" data-size="1">1×1</button>
-          <button class="mini-btn eraser-size-btn" data-size="3">3×3</button>
-          <button class="mini-btn eraser-size-btn" data-size="5">5×5</button>
-          <button class="mini-btn eraser-size-btn" data-size="10">10×10</button>
-          <button class="mini-btn" id="btnExitEraser">Выйти</button>
-        </div>
+      <div class="eraser-float" id="adminEraserBar">
+        <span style="font-size:11px;font-weight:700;color:var(--danger);">Ластик:</span>
+        <button class="chip-btn eraser-size-btn" data-size="1">1×1</button>
+        <button class="chip-btn eraser-size-btn" data-size="3">3×3</button>
+        <button class="chip-btn eraser-size-btn" data-size="5">5×5</button>
+        <button class="chip-btn eraser-size-btn" data-size="10">10×10</button>
+        <button class="chip-btn" id="btnExitEraser">✕</button>
       </div>
 
-      <div class="zoom-controls">
-        <button class="zoom-btn" id="btnZoomIn" title="Приблизить">+</button>
-        <div class="zoom-badge" id="zoomBadge">4x</div>
-        <button class="zoom-btn" id="btnZoomOut" title="Отдалить">−</button>
-        <button class="zoom-btn" id="btnZoomReset" title="В центр">⌖</button>
+      <div class="zoom-stack">
+        <button id="btnZoomIn" title="Приблизить">+</button>
+        <button id="btnZoomOut" title="Отдалить">−</button>
+        <button id="btnZoomReset" title="Сброс в центр">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
       </div>
     </main>
 
-    <!-- Bottom Controls -->
+    <!-- BOTTOM DOCK -->
     <footer class="bottom-dock">
-      <div class="palette-grid" id="paletteGrid"></div>
-
-      <div class="action-row">
-        <div class="mode-group">
-          <button class="mode-btn active" data-mode="crosshair">🎯 Прицел</button>
-          <button class="mode-btn" data-mode="brush">🖌️ Кисть</button>
-          <button class="mode-btn" data-mode="eyedropper">💧 Пипетка</button>
+      <div class="inspect-bar">
+        <div class="inspect-left">
+          <span class="inspect-dot" id="inspectColorDot"></span>
+          <span class="inspect-label" id="inspectText"><strong>(80, 80)</strong> · Свободно</span>
         </div>
-        <button class="clear-draft-btn" id="btnClearDraft">Сброс</button>
-        <button class="confirm-btn" id="btnConfirm">Поставить (1)</button>
+        <div class="inspect-right">
+          <button class="chip-btn" id="btnLog">Лог</button>
+          <button class="chip-btn icon-only" id="btnShare" title="Поделиться">
+            <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>
+          </button>
+          <button class="chip-btn icon-only" id="btnEyedropper" title="Пипетка">
+            <svg viewBox="0 0 24 24"><path d="M19 5l-2-2-4.5 4.5-1.5-1.5-1.5 1.5 1.5 1.5L5 15v4h4l6-6 1.5 1.5 1.5-1.5-1.5-1.5L21 7z"/></svg>
+          </button>
+        </div>
       </div>
 
-      <div class="inspect-row">
-        <div class="inspect-info">
-          <span class="inspect-color-dot" id="inspectColorDot"></span>
-          <span id="inspectText">(80, 80) — Свободно</span>
+      <div class="palette-strip" id="paletteStrip"></div>
+
+      <div class="controls-row">
+        <div class="segmented">
+          <button class="seg-btn active" data-mode="crosshair">Прицел</button>
+          <button class="seg-btn" data-mode="brush">Кисть</button>
         </div>
-        <div class="inspect-actions">
-          <button class="mini-btn" id="btnLog">📜 Лог</button>
-          <button class="mini-btn" id="btnShare">🔗 Поделиться</button>
-        </div>
+        <button class="clear-btn" id="btnClearDraft" title="Очистить черновик">✕</button>
+        <button class="confirm-btn" id="btnConfirm">Поставить (1)</button>
       </div>
     </footer>
   </div>
 
-  <!-- Timelapse Modal -->
+  <!-- MODALS -->
   <div class="modal-backdrop" id="modalTimelapse">
     <div class="modal-card">
       <div class="modal-header">
-        <span>🎬 Таймлапс полотна</span>
+        <span>🎬 Таймлапс</span>
         <button class="modal-close" data-close="modalTimelapse">✕</button>
       </div>
       <div class="modal-body">
@@ -748,11 +785,11 @@
             <button class="btn-secondary" data-speed="10">10x</button>
           </div>
         </div>
-        <div class="timelapse-canvas-wrap">
+        <div class="tl-box">
           <canvas id="timelapseCanvas" width="160" height="160"></canvas>
         </div>
         <div class="field-label">
-          <span id="tlStatus">Нажмите «Старт» для загрузки истории</span>
+          <span id="tlStatus">Загрузка...</span>
           <span id="tlCounter">0 / 0</span>
         </div>
         <div class="btn-row">
@@ -763,16 +800,15 @@
     </div>
   </div>
 
-  <!-- Stencil Modal -->
   <div class="modal-backdrop" id="modalStencil">
     <div class="modal-card">
       <div class="modal-header">
-        <span>🖼️ Трафарет поверх сетки</span>
+        <span>🖼️ Трафарет</span>
         <button class="modal-close" data-close="modalStencil">✕</button>
       </div>
       <div class="modal-body">
         <div class="field-group">
-          <span class="field-label">Загрузить изображение</span>
+          <span class="field-label">Изображение</span>
           <input type="file" id="stencilFile" accept="image/*" />
         </div>
         <div class="field-group">
@@ -792,14 +828,13 @@
           <input type="range" id="rngOffsetY" min="-80" max="155" value="50" />
         </div>
         <div class="btn-row">
-          <button class="btn-danger" id="btnRemoveStencil" style="flex:1;">🗑️ Удалить трафарет</button>
+          <button class="btn-danger" id="btnRemoveStencil" style="flex:1;">Удалить</button>
           <button class="btn-primary" data-close="modalStencil" style="flex:1;">Готово</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Info Modal -->
   <div class="modal-backdrop" id="modalInfo">
     <div class="modal-card">
       <div class="modal-header">
@@ -807,22 +842,21 @@
         <button class="modal-close" data-close="modalInfo">✕</button>
       </div>
       <div class="modal-body" style="font-size:13px;line-height:1.5;">
-        <p><strong>Полотно:</strong> 160 × 160 пикселей (25 600 клеток). Стартовый фон — белый.</p>
-        <p><strong>Энергия:</strong> максимум 40 пикселей в баке. Восполнение +1 пиксель каждые 12 секунд (таймер сохраняется между перезагрузками). Антиспам-кулдаун — 500 мс.</p>
-        <p><strong>Условия финиша:</strong> батл завершается по истечении 72 часов с момента старта ИЛИ при достижении цели в 45 000 поставленных пикселей.</p>
-        <p><strong>Режимы:</strong> «Прицел» — точный клик по центру экрана; «Кисть» — рисование свайпом с предпросмотром; «Пипетка» — взятие цвета с полотна.</p>
-        <div style="padding:10px;border-radius:10px;background:var(--bg-elevated);border:1px solid var(--border-color);font-size:12px;">
-          <strong>Легенда GrounDD:</strong> Говорят, где-то на полотне прячется модератор-пофигист, который приехал на жёлтой Ламбе, слушает каверы Касане Тето и хранит секретный арт внутри WreckBox. Если увидишь пиксельный багет — не удивляйся, это фича.
+        <p><strong>Полотно:</strong> 160 × 160 пикселей (25 600 клеток). Стартовый цвет — белый.</p>
+        <p><strong>Энергия:</strong> бак на 40 пикселей, восполнение +1 пиксель каждые 12 секунд (сохраняется при перезагрузке). Антиспам-кулдаун — 500 мс.</p>
+        <p><strong>Финиш:</strong> батл заканчивается через 72 часа после старта ИЛИ при достижении 45 000 поставленных пикселей.</p>
+        <p><strong>Управление:</strong> «Прицел» — наведение центром экрана, «Кисть» — рисование свайпом с предпросмотром, «Пипетка» — взятие цвета с карты.</p>
+        <div style="padding:10px;border-radius:10px;background:var(--bg-pill);font-size:12px;">
+          <strong>Легенда GrounDD:</strong> Говорят, где-то на карте прячется модератор-пофигист, который приехал на Ламбе, слушает Касане Тето и хранит секретные арты в WreckBox.
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Log Modal -->
   <div class="modal-backdrop" id="modalLog">
     <div class="modal-card">
       <div class="modal-header">
-        <span>📜 Мои последние пиксели</span>
+        <span>📜 Мои пиксели</span>
         <button class="modal-close" data-close="modalLog">✕</button>
       </div>
       <div class="modal-body">
@@ -831,7 +865,6 @@
     </div>
   </div>
 
-  <!-- Admin Modal -->
   <div class="modal-backdrop" id="modalAdmin">
     <div class="modal-card">
       <div class="modal-header">
@@ -840,27 +873,25 @@
       </div>
       <div class="modal-body">
         <div class="field-group">
-          <span class="field-label">Инструмент «Ластик» (бесплатно, без записи в 45 000)</span>
+          <span class="field-label">Ластик (без траты энергии и без учёта в 45 000)</span>
           <div class="btn-row">
-            <button class="btn-secondary admin-eraser-pick" data-size="1">Ластик 1×1</button>
-            <button class="btn-secondary admin-eraser-pick" data-size="3">Ластик 3×3</button>
-            <button class="btn-secondary admin-eraser-pick" data-size="5">Ластик 5×5</button>
-            <button class="btn-secondary admin-eraser-pick" data-size="10">Ластик 10×10</button>
+            <button class="btn-secondary admin-eraser-pick" data-size="1">1×1</button>
+            <button class="btn-secondary admin-eraser-pick" data-size="3">3×3</button>
+            <button class="btn-secondary admin-eraser-pick" data-size="5">5×5</button>
+            <button class="btn-secondary admin-eraser-pick" data-size="10">10×10</button>
           </div>
         </div>
-
-        <div class="field-group" style="padding:10px;background:var(--bg-elevated);border-radius:10px;border:1px solid var(--border-color);">
-          <span class="field-label">Модерация автора последнего кликнутого пикселя</span>
-          <div id="adminTargetInfo" style="font-size:12px;margin-bottom:6px;">Нет выбранного автора</div>
+        <div class="field-group" style="padding:10px;background:var(--bg-pill);border-radius:10px;">
+          <span class="field-label">Автор последнего кликнутого пикселя</span>
+          <div id="adminTargetInfo" style="font-size:12px;margin-bottom:4px;">Нет выбранного автора</div>
           <div class="btn-row">
-            <button class="btn-danger" id="btnAdminBan" style="flex:1;">🚫 Забанить</button>
-            <button class="btn-secondary" id="btnAdminUnban" style="flex:1;">✅ Разбанить</button>
+            <button class="btn-danger" id="btnAdminBan" style="flex:1;">Забанить</button>
+            <button class="btn-secondary" id="btnAdminUnban" style="flex:1;">Разбанить</button>
           </div>
         </div>
-
         <div class="field-group">
-          <span class="field-label">Опасная зона</span>
-          <button class="btn-danger" id="btnAdminReset">⚠️ Сбросить ивент и начать 72ч заново</button>
+          <span class="field-label">Сброс ивента</span>
+          <button class="btn-danger" id="btnAdminReset">Сбросить ивент и начать 72ч заново</button>
         </div>
       </div>
     </div>
@@ -878,7 +909,7 @@
     const BOT_USERNAME = 'groundd_pixel_bot';
 
     // =========================================================================
-    // 2. КОНСТАНТЫ ИГРОВОГО БАЛАНСА
+    // 2. БАЛАНС И ПАЛИТРА
     // =========================================================================
     const GRID_SIZE = 160;
     const DEFAULT_COLOR = '#FFFFFF';
@@ -889,14 +920,14 @@
     const DEFAULT_TARGET_PIXELS = 45000;
 
     const PALETTE = [
-      '#FFFFFF', '#E4E4E4', '#888888', '#222222', '#000000', '#FFA7D1',
-      '#E50000', '#940000', '#E59500', '#A06A42', '#E5D900', '#FFF699',
-      '#94E044', '#02BE01', '#006600', '#00D3DD', '#0083C7', '#0000EA',
-      '#000075', '#CF6EE4', '#820080', '#FF7F50', '#FFB6C1', '#40E0D0'
+      '#FFFFFF', '#E4E4E4', '#888888', '#4B4B4B', '#222222', '#000000',
+      '#A06A42', '#D4956A', '#E50000', '#940000', '#FF7F50', '#E59500',
+      '#E5D900', '#FFF699', '#94E044', '#02BE01', '#006600', '#40E0D0',
+      '#00D3DD', '#0083C7', '#0000EA', '#000075', '#CF6EE4', '#FFA7D1'
     ];
 
     // =========================================================================
-    // 3. TELEGRAM WEBAPP И ПОЛЬЗОВАТЕЛЬ
+    // 3. TELEGRAM WEBAPP
     // =========================================================================
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
@@ -935,12 +966,12 @@
     const isAdmin = ADMIN_IDS.includes(Number(tgUser.id));
 
     // =========================================================================
-    // 4. СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+    // 4. СОСТОЯНИЕ
     // =========================================================================
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const pixelData = new Map(); // key "x,y" -> { x, y, color, user_id, username, updated_at }
-    const draftPixels = new Map(); // key "x,y" -> color
+    const pixelData = new Map();
+    const draftPixels = new Map();
 
     const bufferCanvas = document.createElement('canvas');
     bufferCanvas.width = GRID_SIZE;
@@ -959,13 +990,14 @@
     const MIN_ZOOM = 1.5;
     const MAX_ZOOM = 42;
 
-    let selectedColor = PALETTE[6]; // Красный по умолчанию
+    let selectedColor = PALETTE[8];
     let activeMode = 'crosshair'; // 'crosshair' | 'brush' | 'eyedropper' | 'eraser'
+    let prevDrawMode = 'crosshair';
     let eraserSize = 1;
     let gridManual = false;
 
     let selectedPixel = { x: 80, y: 80 };
-    let lastClickedAuthor = null; // { user_id, username }
+    let lastClickedAuthor = null;
 
     let totalPixelsPlaced = 0;
     let gameConfig = {
@@ -979,22 +1011,12 @@
     let isBanned = false;
     let lastConfirmTime = 0;
 
-    // Энергия
     const ENERGY_STORAGE_KEY = `groundd_energy_${tgUser.id}`;
     let energy = MAX_ENERGY;
-    let nextRegenAt = null; // timestamp ms
+    let nextRegenAt = null;
 
-    // Трафарет
-    let stencil = {
-      img: null,
-      opacity: 0.5,
-      width: 60,
-      height: 60,
-      x: 50,
-      y: 50
-    };
+    let stencil = { img: null, opacity: 0.5, width: 60, height: 60, x: 50, y: 50 };
 
-    // Таймлапс
     let tlEvents = [];
     let tlTimer = null;
     let tlIndex = 0;
@@ -1003,7 +1025,7 @@
     let tlSpeed = 1;
 
     // =========================================================================
-    // 5. УТИЛИТЫ И UI-ХЕЛПЕРЫ
+    // 5. ХЕЛПЕРЫ
     // =========================================================================
     const toastEl = document.getElementById('toast');
     let toastTimeout = null;
@@ -1011,7 +1033,7 @@
       toastEl.textContent = msg;
       toastEl.classList.add('show');
       clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      toastTimeout = setTimeout(() => toastEl.classList.remove('show'), 2200);
     }
 
     function haptic(type) {
@@ -1046,7 +1068,7 @@
     }
 
     // =========================================================================
-    // 6. ЭНЕРГИЯ И LOCALSTORAGE
+    // 6. ЭНЕРГИЯ
     // =========================================================================
     function loadEnergy() {
       try {
@@ -1068,10 +1090,7 @@
     }
 
     function saveEnergy() {
-      localStorage.setItem(ENERGY_STORAGE_KEY, JSON.stringify({
-        energy,
-        nextRegenAt
-      }));
+      localStorage.setItem(ENERGY_STORAGE_KEY, JSON.stringify({ energy, nextRegenAt }));
     }
 
     function recalcEnergy() {
@@ -1082,9 +1101,7 @@
         saveEnergy();
         return;
       }
-      if (!nextRegenAt) {
-        nextRegenAt = now + REGEN_SECONDS * 1000;
-      }
+      if (!nextRegenAt) nextRegenAt = now + REGEN_SECONDS * 1000;
       while (energy < MAX_ENERGY && now >= nextRegenAt) {
         energy += 1;
         nextRegenAt += REGEN_SECONDS * 1000;
@@ -1111,26 +1128,23 @@
 
     function updateEnergyUI() {
       recalcEnergy();
-      const energyText = document.getElementById('energyText');
-      const energyFill = document.getElementById('energyFill');
-      const energyTimer = document.getElementById('energyTimer');
+      document.getElementById('energyText').textContent = `${energy}/${MAX_ENERGY}`;
+      document.getElementById('energyFill').style.width = `${(energy / MAX_ENERGY) * 100}%`;
 
-      energyText.textContent = `${energy}/${MAX_ENERGY}`;
-      energyFill.style.width = `${(energy / MAX_ENERGY) * 100}%`;
-
+      const timerEl = document.getElementById('energyTimer');
       if (energy >= MAX_ENERGY || !nextRegenAt) {
-        energyTimer.textContent = 'FULL';
+        timerEl.textContent = 'FULL';
       } else {
         const secLeft = Math.max(0, Math.ceil((nextRegenAt - Date.now()) / 1000));
         const mm = String(Math.floor(secLeft / 60)).padStart(2, '0');
         const ss = String(secLeft % 60).padStart(2, '0');
-        energyTimer.textContent = `${mm}:${ss}`;
+        timerEl.textContent = `${mm}:${ss}`;
       }
       updateConfirmButton();
     }
 
     // =========================================================================
-    // 7. ИГРОВОЙ ТАЙМЕР И КОНЦОВКИ
+    // 7. ТАЙМЕР И КОНЦОВКИ
     // =========================================================================
     function checkGameStatus() {
       const startMs = new Date(gameConfig.started_at).getTime();
@@ -1144,6 +1158,7 @@
       const hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
       const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
       const secs = String(totalSec % 60).padStart(2, '0');
+
       document.getElementById('countdownText').textContent = `${hrs}:${mins}:${secs}`;
       document.getElementById('progressText').textContent = `${totalPixelsPlaced.toLocaleString('ru-RU')} / ${target.toLocaleString('ru-RU')}`;
 
@@ -1173,7 +1188,7 @@
     }
 
     // =========================================================================
-    // 8. ОТРИСОВКА ХОЛСТА И КАМЕРА
+    // 8. ОТРИСОВКА И КАМЕРА
     // =========================================================================
     function resizeCanvas() {
       const rect = viewportWrap.getBoundingClientRect();
@@ -1187,7 +1202,7 @@
     function fitCameraToCenter() {
       const rect = viewportWrap.getBoundingClientRect();
       const minDim = Math.min(rect.width, rect.height);
-      zoom = clamp(Math.floor((minDim * 0.85) / GRID_SIZE * 10) / 10, MIN_ZOOM, 8);
+      zoom = clamp(Math.floor((minDim * 0.88) / GRID_SIZE * 10) / 10, MIN_ZOOM, 8);
       camX = GRID_SIZE / 2;
       camY = GRID_SIZE / 2;
       updateCenterSelection();
@@ -1228,15 +1243,15 @@
         if (info.user_id) {
           const authorLabel = info.username ? `@${info.username}` : `id:${info.user_id}`;
           const timeStr = formatTimeAgo(info.updated_at);
-          txt.textContent = `(${x}, ${y}) • ${authorLabel}${timeStr ? ' • ' + timeStr : ''}`;
+          txt.innerHTML = `<strong>(${x}, ${y})</strong> · ${authorLabel}${timeStr ? ' · ' + timeStr : ''}`;
           lastClickedAuthor = { user_id: info.user_id, username: info.username };
           updateAdminAuthorInfo();
         } else {
-          txt.textContent = `(${x}, ${y}) • Свободно`;
+          txt.innerHTML = `<strong>(${x}, ${y})</strong> · Свободно`;
         }
       } else {
         dot.style.background = DEFAULT_COLOR;
-        txt.textContent = `(${x}, ${y}) • Свободно`;
+        txt.innerHTML = `<strong>(${x}, ${y})</strong> · Свободно`;
       }
     }
 
@@ -1256,7 +1271,6 @@
       const top = h / 2 - camY * zoom;
       const size = GRID_SIZE * zoom;
 
-      // Тень и рамка полотна
       mainCtx.save();
       mainCtx.fillStyle = '#ffffff';
       mainCtx.fillRect(left, top, size, size);
@@ -1264,19 +1278,17 @@
       mainCtx.imageSmoothingEnabled = false;
       mainCtx.drawImage(bufferCanvas, left, top, size, size);
 
-      // Черновик кисти
       if (draftPixels.size > 0) {
         draftPixels.forEach((color, k) => {
           const [px, py] = k.split(',').map(Number);
           mainCtx.fillStyle = color;
           mainCtx.fillRect(left + px * zoom, top + py * zoom, zoom, zoom);
-          mainCtx.strokeStyle = 'rgba(37, 99, 235, 0.75)';
+          mainCtx.strokeStyle = 'rgba(43, 125, 233, 0.85)';
           mainCtx.lineWidth = Math.max(1, zoom * 0.08);
           mainCtx.strokeRect(left + px * zoom, top + py * zoom, zoom, zoom);
         });
       }
 
-      // Трафарет
       if (stencil.img) {
         mainCtx.globalAlpha = stencil.opacity;
         mainCtx.drawImage(
@@ -1289,10 +1301,9 @@
         mainCtx.globalAlpha = 1;
       }
 
-      // Сетка (вручную или автоматически при zoom >= 6)
       const showGrid = gridManual || zoom >= 6;
       if (showGrid && zoom >= 2.5) {
-        mainCtx.strokeStyle = 'rgba(100, 116, 139, 0.28)';
+        mainCtx.strokeStyle = 'rgba(100, 116, 139, 0.25)';
         mainCtx.lineWidth = 1;
         mainCtx.beginPath();
         const startX = Math.max(0, Math.floor(camX - w / (2 * zoom)));
@@ -1313,26 +1324,23 @@
         mainCtx.stroke();
       }
 
-      // Граница полотна
-      mainCtx.strokeStyle = 'rgba(100, 116, 139, 0.6)';
-      mainCtx.lineWidth = 2;
+      mainCtx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+      mainCtx.lineWidth = 1.5;
       mainCtx.strokeRect(left, top, size, size);
 
-      // Подсветка выбранной клетки
       if (selectedPixel) {
         const sx = left + selectedPixel.x * zoom;
         const sy = top + selectedPixel.y * zoom;
-        mainCtx.strokeStyle = activeMode === 'eraser' ? '#ef4444' : '#2563eb';
-        mainCtx.lineWidth = Math.max(1.5, zoom * 0.12);
+        mainCtx.strokeStyle = activeMode === 'eraser' ? '#ef4444' : '#111827';
+        mainCtx.lineWidth = Math.max(1.5, zoom * 0.1);
         mainCtx.strokeRect(sx, sy, zoom, zoom);
       }
 
       mainCtx.restore();
-      document.getElementById('zoomBadge').textContent = `${zoom.toFixed(1).replace(/\.0$/, '')}x`;
     }
 
     // =========================================================================
-    // 9. УПРАВЛЕНИЕ ПОИНТЕРАМИ (ЗУМ, ПАН, КИСТЬ, ПИПЕТКА, ЛАСТИК)
+    // 9. ПОИНТЕРЫ: ПАН, ЗУМ, КИСТЬ, ПИПЕТКА, ЛАСТИК
     // =========================================================================
     const activePointers = new Map();
     let lastPinchDist = null;
@@ -1352,7 +1360,7 @@
         return;
       }
       if (draftPixels.size >= energy) {
-        showToast(`Недостаточно энергии (макс. ${energy})`);
+        showToast(`Максимум ${energy} пикс. по текущей энергии`);
         return;
       }
       draftPixels.set(k, selectedColor);
@@ -1464,8 +1472,8 @@
         const picked = info ? info.color : DEFAULT_COLOR;
         setActiveColor(picked);
         haptic('light');
-        showToast(`Цвет выбран: ${picked}`);
-        setMode('crosshair');
+        showToast(`Выбран цвет ${picked}`);
+        setMode(prevDrawMode);
         selectCell(cell.x, cell.y);
         render();
         return;
@@ -1535,8 +1543,8 @@
     // 10. ПАЛИТРА И РЕЖИМЫ
     // =========================================================================
     function buildPalette() {
-      const grid = document.getElementById('paletteGrid');
-      grid.innerHTML = '';
+      const strip = document.getElementById('paletteStrip');
+      strip.innerHTML = '';
       PALETTE.forEach((hex) => {
         const btn = document.createElement('button');
         btn.className = 'swatch' + (hex === selectedColor ? ' active' : '');
@@ -1546,7 +1554,7 @@
           setActiveColor(hex);
           haptic('light');
         });
-        grid.appendChild(btn);
+        strip.appendChild(btn);
       });
     }
 
@@ -1558,12 +1566,18 @@
     }
 
     function setMode(mode) {
+      if (mode === 'crosshair' || mode === 'brush') {
+        prevDrawMode = mode;
+      }
       activeMode = mode;
-      document.querySelectorAll('.mode-btn').forEach((btn) => {
+
+      document.querySelectorAll('.seg-btn').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.mode === mode);
       });
+      document.getElementById('btnEyedropper').classList.toggle('active', mode === 'eyedropper');
       document.getElementById('crosshairOverlay').classList.toggle('visible', mode === 'crosshair');
       document.getElementById('adminEraserBar').classList.toggle('visible', mode === 'eraser' && isAdmin);
+
       if (mode === 'crosshair') {
         updateCenterSelection();
         render();
@@ -1589,26 +1603,34 @@
         return;
       }
       if (activeMode === 'eraser') {
-        btn.textContent = `Ластик ${eraserSize}×${eraserSize} активен`;
+        btn.textContent = `Ластик ${eraserSize}×${eraserSize}`;
         btn.disabled = true;
         return;
       }
       if (activeMode === 'eyedropper') {
-        btn.textContent = 'Кликните по пикселю на карте';
+        btn.textContent = 'Выберите пиксель на карте';
         btn.disabled = true;
         return;
       }
       if (activeMode === 'brush') {
-        btn.textContent = `Подтвердить (${count})`;
+        btn.textContent = count > 0 ? `Подтвердить (${count})` : 'Нарисуйте на карте';
         btn.disabled = count === 0 || energy < count;
       } else {
-        btn.textContent = 'Поставить (1)';
-        btn.disabled = energy < 1;
+        if (energy < 1) {
+          const secLeft = nextRegenAt ? Math.max(0, Math.ceil((nextRegenAt - Date.now()) / 1000)) : REGEN_SECONDS;
+          const mm = String(Math.floor(secLeft / 60)).padStart(2, '0');
+          const ss = String(secLeft % 60).padStart(2, '0');
+          btn.textContent = `Энергия 0/40 · ${mm}:${ss}`;
+          btn.disabled = true;
+        } else {
+          btn.textContent = 'Поставить (1)';
+          btn.disabled = false;
+        }
       }
     }
 
     // =========================================================================
-    // 11. SUPABASE: ЗАГРУЗКА, ПОДПИСКИ, ЗАПИСЬ
+    // 11. SUPABASE
     // =========================================================================
     async function initPlayer() {
       try {
@@ -1618,9 +1640,7 @@
           .eq('user_id', tgUser.id)
           .maybeSingle();
 
-        if (existing && existing.is_banned) {
-          isBanned = true;
-        }
+        if (existing && existing.is_banned) isBanned = true;
 
         await sb.from('players').upsert({
           user_id: tgUser.id,
@@ -1635,14 +1655,8 @@
 
     async function loadGameConfig() {
       try {
-        const { data } = await sb
-          .from('game_config')
-          .select('*')
-          .limit(1)
-          .maybeSingle();
-        if (data) {
-          gameConfig = data;
-        }
+        const { data } = await sb.from('game_config').select('*').limit(1).maybeSingle();
+        if (data) gameConfig = data;
       } catch (err) {
         console.error('loadGameConfig error:', err);
       }
@@ -1653,9 +1667,7 @@
         const { count, error } = await sb
           .from('pixel_history')
           .select('*', { count: 'exact', head: true });
-        if (!error && typeof count === 'number') {
-          totalPixelsPlaced = count;
-        }
+        if (!error && typeof count === 'number') totalPixelsPlaced = count;
       } catch (err) {
         console.error('loadPixelHistoryCount error:', err);
       }
@@ -1693,7 +1705,6 @@
     }
 
     function subscribeRealtime() {
-      // 1. Новые пиксели в реальном времени
       sb.channel('pixels-realtime')
         .on(
           'postgres_changes',
@@ -1742,7 +1753,6 @@
         )
         .subscribe();
 
-      // 2. Онлайн через Supabase Realtime Presence
       const presenceChannel = sb.channel('online-users', {
         config: { presence: { key: String(tgUser.id) } }
       });
@@ -1750,8 +1760,7 @@
       presenceChannel
         .on('presence', { event: 'sync' }, () => {
           const state = presenceChannel.presenceState();
-          const count = Math.max(1, Object.keys(state).length);
-          document.getElementById('onlineCount').textContent = count;
+          document.getElementById('onlineCount').textContent = Math.max(1, Object.keys(state).length);
         })
         .subscribe(async (status) => {
           if (status === 'SUBSCRIBED') {
@@ -1773,7 +1782,6 @@
         return;
       }
 
-      // Проверка актуального статуса бана
       const { data: playerCheck } = await sb
         .from('players')
         .select('is_banned')
@@ -1829,14 +1837,11 @@
         created_at: timestamp
       }));
 
-      // Оптимистичное обновление
       for (const r of upsertRows) {
         pixelData.set(keyOf(r.x, r.y), r);
         paintBufferPixel(r.x, r.y, r.color);
       }
-      if (activeMode === 'brush') {
-        draftPixels.clear();
-      }
+      if (activeMode === 'brush') draftPixels.clear();
       render();
       selectCell(selectedPixel.x, selectedPixel.y);
       haptic('medium');
@@ -1847,7 +1852,7 @@
       if (errPix || errHist) {
         console.error('Save error:', errPix || errHist);
         haptic('error');
-        showToast('Ошибка сохранения в базу');
+        showToast('Ошибка сохранения');
       } else {
         haptic('success');
       }
@@ -1871,7 +1876,7 @@
       tlPlaying = false;
       clearInterval(tlTimer);
       document.getElementById('btnTlPlay').textContent = '▶ Старт';
-      document.getElementById('tlStatus').textContent = 'Загрузка истории...';
+      document.getElementById('tlStatus').textContent = 'Загрузка...';
 
       let query = sb
         .from('pixel_history')
@@ -1887,14 +1892,14 @@
 
       const { data, error } = await query;
       if (error) {
-        document.getElementById('tlStatus').textContent = 'Ошибка загрузки истории';
+        document.getElementById('tlStatus').textContent = 'Ошибка загрузки';
         return;
       }
       tlEvents = data || [];
       resetTimelapseCanvas();
       document.getElementById('tlStatus').textContent = tlEvents.length
-        ? `Готово записей: ${tlEvents.length}`
-        : 'За выбранный период пикселей нет';
+        ? `Записей: ${tlEvents.length}`
+        : 'За период пикселей нет';
     }
 
     function toggleTimelapsePlay() {
@@ -1949,9 +1954,8 @@
         const img = new Image();
         img.onload = () => {
           stencil.img = img;
-          const ratio = img.height / img.width;
           stencil.width = Number(document.getElementById('rngWidth').value);
-          stencil.height = Math.max(1, Math.round(stencil.width * ratio));
+          stencil.height = Math.max(1, Math.round(stencil.width * (img.height / img.width)));
           render();
           showToast('Трафарет загружен');
         };
@@ -1997,10 +2001,10 @@
     });
 
     // =========================================================================
-    // 14. ЭКСПОРТ PNG, ЛОГ, ПОДЕЛИТЬСЯ
+    // 14. ЭКСПОРТ, ЛОГ, ПОДЕЛИТЬСЯ
     // =========================================================================
     document.getElementById('btnExport').addEventListener('click', () => {
-      const scale = 10; // 1600x1600
+      const scale = 10;
       const out = document.createElement('canvas');
       out.width = GRID_SIZE * scale;
       out.height = GRID_SIZE * scale;
@@ -2015,7 +2019,7 @@
       link.href = out.toDataURL('image/png');
       link.click();
       haptic('success');
-      showToast('Карта 1600×1600 сохранена');
+      showToast('Карта сохранена (1600×1600)');
     });
 
     async function openUserLog() {
@@ -2031,7 +2035,7 @@
         .limit(40);
 
       if (error || !data || data.length === 0) {
-        listEl.innerHTML = '<div style="color:var(--text-secondary);">Вы ещё не поставили ни одного пикселя.</div>';
+        listEl.innerHTML = '<div style="color:var(--text-muted);">Вы ещё не ставили пиксели.</div>';
         return;
       }
 
@@ -2044,7 +2048,7 @@
             <span style="width:14px;height:14px;border-radius:4px;background:${item.color};border:1px solid rgba(128,128,128,0.4);display:inline-block;"></span>
             <strong>(${item.x}, ${item.y})</strong>
           </div>
-          <span style="color:var(--text-secondary);">${formatTimeAgo(item.created_at)}</span>
+          <span style="color:var(--text-muted);">${formatTimeAgo(item.created_at)}</span>
         `;
         row.addEventListener('click', () => {
           closeModal('modalLog');
@@ -2056,7 +2060,7 @@
 
     document.getElementById('btnShare').addEventListener('click', () => {
       const shareUrl = `https://t.me/${BOT_USERNAME}?startapp=${selectedPixel.x}_${selectedPixel.y}`;
-      const shareText = `Смотри пиксель (${selectedPixel.x}, ${selectedPixel.y}) в GrounDD Пиксель Батл!`;
+      const shareText = `Пиксель (${selectedPixel.x}, ${selectedPixel.y}) в GrounDD Пиксель Батл!`;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(shareUrl).catch(() => {});
       }
@@ -2069,7 +2073,7 @@
     });
 
     // =========================================================================
-    // 15. АДМИН-ПАНЕЛЬ (ТОЛЬКО ADMIN_IDS)
+    // 15. АДМИН-ПАНЕЛЬ
     // =========================================================================
     if (isAdmin) {
       document.getElementById('btnAdmin').style.display = 'inline-flex';
@@ -2097,15 +2101,16 @@
       const rows = [];
       for (let x = startX; x <= endX; x++) {
         for (let y = startY; y <= endY; y++) {
-          rows.push({
+          const row = {
             x,
             y,
             color: DEFAULT_COLOR,
             user_id: null,
             username: null,
             updated_at: now
-          });
-          pixelData.set(keyOf(x, y), rows[rows.length - 1]);
+          };
+          rows.push(row);
+          pixelData.set(keyOf(x, y), row);
           paintBufferPixel(x, y, DEFAULT_COLOR);
         }
       }
@@ -2113,11 +2118,8 @@
       haptic('medium');
 
       const { error } = await sb.from('pixels').upsert(rows, { onConflict: 'x,y' });
-      if (error) {
-        showToast('Ошибка ластика');
-      } else {
-        showToast(`Очищено ${size}×${size}`);
-      }
+      if (error) showToast('Ошибка ластика');
+      else showToast(`Очищено ${size}×${size}`);
     }
 
     async function setBanStatus(ban) {
@@ -2140,8 +2142,7 @@
 
     async function resetEvent() {
       if (!isAdmin) return;
-      const confirmed = window.confirm('Точно сбросить весь холст, историю и начать таймер 72ч заново?');
-      if (!confirmed) return;
+      if (!window.confirm('Точно сбросить весь холст, историю и начать таймер 72ч заново?')) return;
 
       const nowIso = new Date().toISOString();
       await sb.from('pixels').delete().gte('x', 0);
@@ -2161,7 +2162,7 @@
     }
 
     // =========================================================================
-    // 16. НАВЕШИВАНИЕ СОБЫТИЙ UI И СТАРТ
+    // 16. СОБЫТИЯ И ИНИЦИАЛИЗАЦИЯ
     // =========================================================================
     function openModal(id) {
       document.getElementById(id).classList.add('open');
@@ -2211,8 +2212,12 @@
     });
     document.getElementById('btnZoomReset').addEventListener('click', fitCameraToCenter);
 
-    document.querySelectorAll('.mode-btn').forEach((btn) => {
+    document.querySelectorAll('.seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+
+    document.getElementById('btnEyedropper').addEventListener('click', () => {
+      setMode(activeMode === 'eyedropper' ? prevDrawMode : 'eyedropper');
     });
 
     document.getElementById('btnClearDraft').addEventListener('click', () => {
@@ -2223,7 +2228,6 @@
 
     document.getElementById('btnConfirm').addEventListener('click', confirmPixels);
 
-    // Таймлапс контролы
     document.querySelectorAll('#tlPeriodBtns button').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#tlPeriodBtns button').forEach((b) => b.classList.remove('active'));
@@ -2246,7 +2250,6 @@
       startTimelapseLoop();
     });
 
-    // Админ контролы
     document.querySelectorAll('.admin-eraser-pick').forEach((btn) => {
       btn.addEventListener('click', () => {
         eraserSize = Number(btn.dataset.size);
@@ -2265,7 +2268,6 @@
     document.getElementById('btnAdminUnban').addEventListener('click', () => setBanStatus(false));
     document.getElementById('btnAdminReset').addEventListener('click', resetEvent);
 
-    // Обработка deep-link startapp=X_Y
     function handleStartParam() {
       const urlParams = new URLSearchParams(window.location.search);
       const startParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param)
