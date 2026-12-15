@@ -1,0 +1,2316 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>GrounDD Пиксель Батл</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-primary: #f4f6f9;
+      --bg-surface: #ffffff;
+      --bg-elevated: #eef1f5;
+      --text-primary: #111827;
+      --text-secondary: #6b7280;
+      --border-color: rgba(0, 0, 0, 0.1);
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-text: #ffffff;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      --canvas-bg: #dce2ea;
+    }
+
+    [data-theme="dark"] {
+      --bg-primary: #0f172a;
+      --bg-surface: #1e293b;
+      --bg-elevated: #283548;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --border-color: rgba(255, 255, 255, 0.12);
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-text: #ffffff;
+      --danger: #f87171;
+      --success: #4ade80;
+      --warning: #fbbf24;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      --canvas-bg: #0b1120;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Top HUD */
+    .top-bar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .stats-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-weight: 600;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .online-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+      flex-shrink: 0;
+    }
+
+    .energy-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 180px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 4px 10px;
+    }
+
+    .energy-text {
+      font-weight: 700;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .energy-bar-bg {
+      flex: 1;
+      height: 8px;
+      background: rgba(128, 128, 128, 0.22);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .energy-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #2563eb, #38bdf8);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .energy-timer {
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 38px;
+      text-align: right;
+    }
+
+    .tools-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tools-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .tool-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .tool-btn.admin-only {
+      border-color: rgba(239, 68, 68, 0.45);
+      color: var(--danger);
+    }
+    .tool-btn.admin-only.active {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+
+    /* Canvas Viewport */
+    .viewport-wrap {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      background: var(--canvas-bg);
+      touch-action: none;
+    }
+
+    #mainCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .crosshair-overlay {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      width: 26px;
+      height: 26px;
+      display: none;
+      z-index: 5;
+    }
+    .crosshair-overlay.visible {
+      display: block;
+    }
+    .crosshair-overlay::before,
+    .crosshair-overlay::after {
+      content: "";
+      position: absolute;
+      background: rgba(239, 68, 68, 0.9);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
+    }
+    .crosshair-overlay::before {
+      left: 50%;
+      top: 0;
+      width: 2px;
+      height: 100%;
+      transform: translateX(-50%);
+    }
+    .crosshair-overlay::after {
+      top: 50%;
+      left: 0;
+      height: 2px;
+      width: 100%;
+      transform: translateY(-50%);
+    }
+
+    .zoom-controls {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 10;
+    }
+
+    .zoom-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .zoom-badge {
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 2px 4px;
+      color: var(--text-secondary);
+    }
+
+    .status-banner {
+      position: absolute;
+      left: 50%;
+      top: 10px;
+      transform: translateX(-50%);
+      background: rgba(239, 68, 68, 0.95);
+      color: #ffffff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 12px;
+      box-shadow: var(--shadow);
+      z-index: 12;
+      display: none;
+      white-space: nowrap;
+    }
+    .status-banner.visible {
+      display: block;
+    }
+
+    .admin-eraser-bar {
+      position: absolute;
+      left: 10px;
+      top: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--danger);
+      border-radius: 10px;
+      padding: 6px 8px;
+      box-shadow: var(--shadow);
+      z-index: 12;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .admin-eraser-bar.visible {
+      display: flex;
+    }
+
+    /* Bottom Controls & Palette */
+    .bottom-dock {
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-color);
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 5px;
+    }
+
+    .swatch {
+      aspect-ratio: 1 / 1;
+      border-radius: 6px;
+      border: 2px solid transparent;
+      box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.35);
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .swatch.active {
+      border-color: var(--accent);
+      transform: scale(1.12);
+      box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--accent);
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mode-group {
+      display: inline-flex;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 6px 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    }
+
+    .confirm-btn {
+      flex: 1;
+      min-width: 140px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--accent-text);
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    .confirm-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .clear-draft-btn {
+      border: 1px solid var(--border-color);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+    }
+    .clear-draft-btn.visible {
+      display: inline-block;
+    }
+
+    .inspect-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border-color);
+      font-size: 12px;
+    }
+
+    .inspect-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+
+    .inspect-color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1px solid rgba(128, 128, 128, 0.4);
+      flex-shrink: 0;
+    }
+
+    .inspect-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      border: 1px solid var(--border-color);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 88vh;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .modal-close {
+      background: var(--bg-elevated);
+      border: none;
+      color: var(--text-primary);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-secondary.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .timelapse-canvas-wrap {
+      display: flex;
+      justify-content: center;
+      background: var(--bg-elevated);
+      border-radius: 10px;
+      padding: 10px;
+      border: 1px solid var(--border-color);
+    }
+    #timelapseCanvas {
+      width: 260px;
+      height: 260px;
+      image-rendering: pixelated;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .log-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      background: var(--bg-elevated);
+      border-radius: 9px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 130px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(17, 24, 39, 0.92);
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Panel -->
+    <header class="top-bar">
+      <div class="stats-row">
+        <div class="stat-pill" title="Игроков онлайн">
+          <span class="online-dot"></span>
+          <span id="onlineCount">1</span>
+        </div>
+        <div class="stat-pill" title="Всего поставлено пикселей">
+          🎨 <span id="progressText">0 / 45 000</span>
+        </div>
+        <div class="stat-pill" title="До конца батла">
+          ⏳ <span id="countdownText">72:00:00</span>
+        </div>
+        <div class="energy-wrap">
+          <span class="energy-text">⚡ <span id="energyText">40/40</span></span>
+          <div class="energy-bar-bg">
+            <div class="energy-bar-fill" id="energyFill"></div>
+          </div>
+          <span class="energy-timer" id="energyTimer">FULL</span>
+        </div>
+      </div>
+
+      <div class="tools-row">
+        <button class="tool-btn" id="btnTimelapse">🎬 Таймлапс</button>
+        <button class="tool-btn" id="btnStencil">🖼️ Трафарет</button>
+        <button class="tool-btn" id="btnGrid">▦ Сетка</button>
+        <button class="tool-btn" id="btnExport">💾 Скачать карту</button>
+        <button class="tool-btn" id="btnInfo">ℹ️ Инфо</button>
+        <button class="tool-btn admin-only" id="btnAdmin" style="display:none;">🛡️ Админ</button>
+      </div>
+    </header>
+
+    <!-- Main Canvas -->
+    <main class="viewport-wrap" id="viewportWrap">
+      <canvas id="mainCanvas"></canvas>
+      <div class="crosshair-overlay visible" id="crosshairOverlay"></div>
+
+      <div class="status-banner" id="statusBanner"></div>
+
+      <div class="admin-eraser-bar" id="adminEraserBar">
+        <div style="font-weight:700;font-size:11px;color:var(--danger);">Ластик админа</div>
+        <div class="btn-row">
+          <button class="mini-btn eraser-size-btn" data-size="1">1×1</button>
+          <button class="mini-btn eraser-size-btn" data-size="3">3×3</button>
+          <button class="mini-btn eraser-size-btn" data-size="5">5×5</button>
+          <button class="mini-btn eraser-size-btn" data-size="10">10×10</button>
+          <button class="mini-btn" id="btnExitEraser">Выйти</button>
+        </div>
+      </div>
+
+      <div class="zoom-controls">
+        <button class="zoom-btn" id="btnZoomIn" title="Приблизить">+</button>
+        <div class="zoom-badge" id="zoomBadge">4x</div>
+        <button class="zoom-btn" id="btnZoomOut" title="Отдалить">−</button>
+        <button class="zoom-btn" id="btnZoomReset" title="В центр">⌖</button>
+      </div>
+    </main>
+
+    <!-- Bottom Controls -->
+    <footer class="bottom-dock">
+      <div class="palette-grid" id="paletteGrid"></div>
+
+      <div class="action-row">
+        <div class="mode-group">
+          <button class="mode-btn active" data-mode="crosshair">🎯 Прицел</button>
+          <button class="mode-btn" data-mode="brush">🖌️ Кисть</button>
+          <button class="mode-btn" data-mode="eyedropper">💧 Пипетка</button>
+        </div>
+        <button class="clear-draft-btn" id="btnClearDraft">Сброс</button>
+        <button class="confirm-btn" id="btnConfirm">Поставить (1)</button>
+      </div>
+
+      <div class="inspect-row">
+        <div class="inspect-info">
+          <span class="inspect-color-dot" id="inspectColorDot"></span>
+          <span id="inspectText">(80, 80) — Свободно</span>
+        </div>
+        <div class="inspect-actions">
+          <button class="mini-btn" id="btnLog">📜 Лог</button>
+          <button class="mini-btn" id="btnShare">🔗 Поделиться</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Timelapse Modal -->
+  <div class="modal-backdrop" id="modalTimelapse">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>🎬 Таймлапс полотна</span>
+        <button class="modal-close" data-close="modalTimelapse">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <span class="field-label">Период</span>
+          <div class="btn-row" id="tlPeriodBtns">
+            <button class="btn-secondary active" data-period="1h">1 час</button>
+            <button class="btn-secondary" data-period="24h">24 часа</button>
+            <button class="btn-secondary" data-period="all">Всё время</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <span class="field-label">Скорость</span>
+          <div class="btn-row" id="tlSpeedBtns">
+            <button class="btn-secondary active" data-speed="1">1x</button>
+            <button class="btn-secondary" data-speed="3">3x</button>
+            <button class="btn-secondary" data-speed="10">10x</button>
+          </div>
+        </div>
+        <div class="timelapse-canvas-wrap">
+          <canvas id="timelapseCanvas" width="160" height="160"></canvas>
+        </div>
+        <div class="field-label">
+          <span id="tlStatus">Нажмите «Старт» для загрузки истории</span>
+          <span id="tlCounter">0 / 0</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn-primary" id="btnTlPlay" style="flex:1;">▶ Старт</button>
+          <button class="btn-secondary" id="btnTlRestart">↺ Сначала</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stencil Modal -->
+  <div class="modal-backdrop" id="modalStencil">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>🖼️ Трафарет поверх сетки</span>
+        <button class="modal-close" data-close="modalStencil">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <span class="field-label">Загрузить изображение</span>
+          <input type="file" id="stencilFile" accept="image/*" />
+        </div>
+        <div class="field-group">
+          <span class="field-label"><span>Прозрачность</span><span id="valOpacity">50%</span></span>
+          <input type="range" id="rngOpacity" min="5" max="100" value="50" />
+        </div>
+        <div class="field-group">
+          <span class="field-label"><span>Ширина (пикс.)</span><span id="valWidth">60</span></span>
+          <input type="range" id="rngWidth" min="5" max="160" value="60" />
+        </div>
+        <div class="field-group">
+          <span class="field-label"><span>Сдвиг по X</span><span id="valOffsetX">50</span></span>
+          <input type="range" id="rngOffsetX" min="-80" max="155" value="50" />
+        </div>
+        <div class="field-group">
+          <span class="field-label"><span>Сдвиг по Y</span><span id="valOffsetY">50</span></span>
+          <input type="range" id="rngOffsetY" min="-80" max="155" value="50" />
+        </div>
+        <div class="btn-row">
+          <button class="btn-danger" id="btnRemoveStencil" style="flex:1;">🗑️ Удалить трафарет</button>
+          <button class="btn-primary" data-close="modalStencil" style="flex:1;">Готово</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info Modal -->
+  <div class="modal-backdrop" id="modalInfo">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>ℹ️ GrounDD Пиксель Батл</span>
+        <button class="modal-close" data-close="modalInfo">✕</button>
+      </div>
+      <div class="modal-body" style="font-size:13px;line-height:1.5;">
+        <p><strong>Полотно:</strong> 160 × 160 пикселей (25 600 клеток). Стартовый фон — белый.</p>
+        <p><strong>Энергия:</strong> максимум 40 пикселей в баке. Восполнение +1 пиксель каждые 12 секунд (таймер сохраняется между перезагрузками). Антиспам-кулдаун — 500 мс.</p>
+        <p><strong>Условия финиша:</strong> батл завершается по истечении 72 часов с момента старта ИЛИ при достижении цели в 45 000 поставленных пикселей.</p>
+        <p><strong>Режимы:</strong> «Прицел» — точный клик по центру экрана; «Кисть» — рисование свайпом с предпросмотром; «Пипетка» — взятие цвета с полотна.</p>
+        <div style="padding:10px;border-radius:10px;background:var(--bg-elevated);border:1px solid var(--border-color);font-size:12px;">
+          <strong>Легенда GrounDD:</strong> Говорят, где-то на полотне прячется модератор-пофигист, который приехал на жёлтой Ламбе, слушает каверы Касане Тето и хранит секретный арт внутри WreckBox. Если увидишь пиксельный багет — не удивляйся, это фича.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Log Modal -->
+  <div class="modal-backdrop" id="modalLog">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>📜 Мои последние пиксели</span>
+        <button class="modal-close" data-close="modalLog">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="log-list" id="logList">Загрузка...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Modal -->
+  <div class="modal-backdrop" id="modalAdmin">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span style="color:var(--danger);">🛡️ Админ-панель</span>
+        <button class="modal-close" data-close="modalAdmin">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <span class="field-label">Инструмент «Ластик» (бесплатно, без записи в 45 000)</span>
+          <div class="btn-row">
+            <button class="btn-secondary admin-eraser-pick" data-size="1">Ластик 1×1</button>
+            <button class="btn-secondary admin-eraser-pick" data-size="3">Ластик 3×3</button>
+            <button class="btn-secondary admin-eraser-pick" data-size="5">Ластик 5×5</button>
+            <button class="btn-secondary admin-eraser-pick" data-size="10">Ластик 10×10</button>
+          </div>
+        </div>
+
+        <div class="field-group" style="padding:10px;background:var(--bg-elevated);border-radius:10px;border:1px solid var(--border-color);">
+          <span class="field-label">Модерация автора последнего кликнутого пикселя</span>
+          <div id="adminTargetInfo" style="font-size:12px;margin-bottom:6px;">Нет выбранного автора</div>
+          <div class="btn-row">
+            <button class="btn-danger" id="btnAdminBan" style="flex:1;">🚫 Забанить</button>
+            <button class="btn-secondary" id="btnAdminUnban" style="flex:1;">✅ Разбанить</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Опасная зона</span>
+          <button class="btn-danger" id="btnAdminReset">⚠️ Сбросить ивент и начать 72ч заново</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. КОНФИГ
+    // =========================================================================
+    const SUPABASE_URL = 'https://lxlwymnqpfdqgnjuzfxg.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_8q4C001jaYES-kDB4zjfuA_qR6HILG4';
+    const ADMIN_IDS = [5596068883];
+    const BOT_USERNAME = 'groundd_pixel_bot';
+
+    // =========================================================================
+    // 2. КОНСТАНТЫ ИГРОВОГО БАЛАНСА
+    // =========================================================================
+    const GRID_SIZE = 160;
+    const DEFAULT_COLOR = '#FFFFFF';
+    const MAX_ENERGY = 40;
+    const REGEN_SECONDS = 12;
+    const COOLDOWN_MS = 500;
+    const DEFAULT_DURATION_HOURS = 72;
+    const DEFAULT_TARGET_PIXELS = 45000;
+
+    const PALETTE = [
+      '#FFFFFF', '#E4E4E4', '#888888', '#222222', '#000000', '#FFA7D1',
+      '#E50000', '#940000', '#E59500', '#A06A42', '#E5D900', '#FFF699',
+      '#94E044', '#02BE01', '#006600', '#00D3DD', '#0083C7', '#0000EA',
+      '#000075', '#CF6EE4', '#820080', '#FF7F50', '#FFB6C1', '#40E0D0'
+    ];
+
+    // =========================================================================
+    // 3. TELEGRAM WEBAPP И ПОЛЬЗОВАТЕЛЬ
+    // =========================================================================
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    function applyTheme() {
+      const scheme = tg && tg.colorScheme
+        ? tg.colorScheme
+        : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', scheme);
+    }
+    applyTheme();
+    if (tg && typeof tg.onEvent === 'function') {
+      tg.onEvent('themeChanged', applyTheme);
+    }
+
+    function getTgUser() {
+      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+        return tg.initDataUnsafe.user;
+      }
+      let fallbackId = localStorage.getItem('groundd_guest_id');
+      if (!fallbackId) {
+        fallbackId = String(Math.floor(100000000 + Math.random() * 899999999));
+        localStorage.setItem('groundd_guest_id', fallbackId);
+      }
+      return {
+        id: Number(fallbackId),
+        username: 'guest_' + fallbackId.slice(-4),
+        first_name: 'Гость'
+      };
+    }
+
+    const tgUser = getTgUser();
+    const isAdmin = ADMIN_IDS.includes(Number(tgUser.id));
+
+    // =========================================================================
+    // 4. СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+    // =========================================================================
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const pixelData = new Map(); // key "x,y" -> { x, y, color, user_id, username, updated_at }
+    const draftPixels = new Map(); // key "x,y" -> color
+
+    const bufferCanvas = document.createElement('canvas');
+    bufferCanvas.width = GRID_SIZE;
+    bufferCanvas.height = GRID_SIZE;
+    const bufferCtx = bufferCanvas.getContext('2d');
+    bufferCtx.fillStyle = DEFAULT_COLOR;
+    bufferCtx.fillRect(0, 0, GRID_SIZE, GRID_SIZE);
+
+    const mainCanvas = document.getElementById('mainCanvas');
+    const mainCtx = mainCanvas.getContext('2d');
+    const viewportWrap = document.getElementById('viewportWrap');
+
+    let camX = GRID_SIZE / 2;
+    let camY = GRID_SIZE / 2;
+    let zoom = 4;
+    const MIN_ZOOM = 1.5;
+    const MAX_ZOOM = 42;
+
+    let selectedColor = PALETTE[6]; // Красный по умолчанию
+    let activeMode = 'crosshair'; // 'crosshair' | 'brush' | 'eyedropper' | 'eraser'
+    let eraserSize = 1;
+    let gridManual = false;
+
+    let selectedPixel = { x: 80, y: 80 };
+    let lastClickedAuthor = null; // { user_id, username }
+
+    let totalPixelsPlaced = 0;
+    let gameConfig = {
+      id: 1,
+      started_at: new Date().toISOString(),
+      duration_hours: DEFAULT_DURATION_HOURS,
+      target_pixels: DEFAULT_TARGET_PIXELS
+    };
+    let isGameOver = false;
+    let gameOverReason = '';
+    let isBanned = false;
+    let lastConfirmTime = 0;
+
+    // Энергия
+    const ENERGY_STORAGE_KEY = `groundd_energy_${tgUser.id}`;
+    let energy = MAX_ENERGY;
+    let nextRegenAt = null; // timestamp ms
+
+    // Трафарет
+    let stencil = {
+      img: null,
+      opacity: 0.5,
+      width: 60,
+      height: 60,
+      x: 50,
+      y: 50
+    };
+
+    // Таймлапс
+    let tlEvents = [];
+    let tlTimer = null;
+    let tlIndex = 0;
+    let tlPlaying = false;
+    let tlPeriod = '1h';
+    let tlSpeed = 1;
+
+    // =========================================================================
+    // 5. УТИЛИТЫ И UI-ХЕЛПЕРЫ
+    // =========================================================================
+    const toastEl = document.getElementById('toast');
+    let toastTimeout = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    function haptic(type) {
+      try {
+        if (!tg || !tg.HapticFeedback) return;
+        if (type === 'success' || type === 'error' || type === 'warning') {
+          tg.HapticFeedback.notificationOccurred(type);
+        } else {
+          tg.HapticFeedback.impactOccurred(type || 'light');
+        }
+      } catch (_) {}
+    }
+
+    function formatTimeAgo(isoStr) {
+      if (!isoStr) return '';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleString('ru-RU', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function keyOf(x, y) {
+      return `${x},${y}`;
+    }
+
+    // =========================================================================
+    // 6. ЭНЕРГИЯ И LOCALSTORAGE
+    // =========================================================================
+    function loadEnergy() {
+      try {
+        const raw = localStorage.getItem(ENERGY_STORAGE_KEY);
+        if (!raw) {
+          energy = MAX_ENERGY;
+          nextRegenAt = null;
+          saveEnergy();
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        energy = clamp(Number(parsed.energy ?? MAX_ENERGY), 0, MAX_ENERGY);
+        nextRegenAt = parsed.nextRegenAt ? Number(parsed.nextRegenAt) : null;
+        recalcEnergy();
+      } catch (_) {
+        energy = MAX_ENERGY;
+        nextRegenAt = null;
+      }
+    }
+
+    function saveEnergy() {
+      localStorage.setItem(ENERGY_STORAGE_KEY, JSON.stringify({
+        energy,
+        nextRegenAt
+      }));
+    }
+
+    function recalcEnergy() {
+      const now = Date.now();
+      if (energy >= MAX_ENERGY) {
+        energy = MAX_ENERGY;
+        nextRegenAt = null;
+        saveEnergy();
+        return;
+      }
+      if (!nextRegenAt) {
+        nextRegenAt = now + REGEN_SECONDS * 1000;
+      }
+      while (energy < MAX_ENERGY && now >= nextRegenAt) {
+        energy += 1;
+        nextRegenAt += REGEN_SECONDS * 1000;
+      }
+      if (energy >= MAX_ENERGY) {
+        energy = MAX_ENERGY;
+        nextRegenAt = null;
+      }
+      saveEnergy();
+    }
+
+    function spendEnergy(amount) {
+      recalcEnergy();
+      if (energy < amount) return false;
+      const wasFull = energy === MAX_ENERGY;
+      energy -= amount;
+      if (wasFull && energy < MAX_ENERGY) {
+        nextRegenAt = Date.now() + REGEN_SECONDS * 1000;
+      }
+      saveEnergy();
+      updateEnergyUI();
+      return true;
+    }
+
+    function updateEnergyUI() {
+      recalcEnergy();
+      const energyText = document.getElementById('energyText');
+      const energyFill = document.getElementById('energyFill');
+      const energyTimer = document.getElementById('energyTimer');
+
+      energyText.textContent = `${energy}/${MAX_ENERGY}`;
+      energyFill.style.width = `${(energy / MAX_ENERGY) * 100}%`;
+
+      if (energy >= MAX_ENERGY || !nextRegenAt) {
+        energyTimer.textContent = 'FULL';
+      } else {
+        const secLeft = Math.max(0, Math.ceil((nextRegenAt - Date.now()) / 1000));
+        const mm = String(Math.floor(secLeft / 60)).padStart(2, '0');
+        const ss = String(secLeft % 60).padStart(2, '0');
+        energyTimer.textContent = `${mm}:${ss}`;
+      }
+      updateConfirmButton();
+    }
+
+    // =========================================================================
+    // 7. ИГРОВОЙ ТАЙМЕР И КОНЦОВКИ
+    // =========================================================================
+    function checkGameStatus() {
+      const startMs = new Date(gameConfig.started_at).getTime();
+      const durationMs = (gameConfig.duration_hours || DEFAULT_DURATION_HOURS) * 3600 * 1000;
+      const endMs = startMs + durationMs;
+      const now = Date.now();
+      const target = gameConfig.target_pixels || DEFAULT_TARGET_PIXELS;
+
+      const remainingMs = Math.max(0, endMs - now);
+      const totalSec = Math.floor(remainingMs / 1000);
+      const hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const secs = String(totalSec % 60).padStart(2, '0');
+      document.getElementById('countdownText').textContent = `${hrs}:${mins}:${secs}`;
+      document.getElementById('progressText').textContent = `${totalPixelsPlaced.toLocaleString('ru-RU')} / ${target.toLocaleString('ru-RU')}`;
+
+      if (totalPixelsPlaced >= target) {
+        isGameOver = true;
+        gameOverReason = `Финиш! Достигнута цель ${target.toLocaleString('ru-RU')} пикселей`;
+      } else if (remainingMs <= 0) {
+        isGameOver = true;
+        gameOverReason = 'Финиш! Время батла (72 часа) истекло';
+      } else {
+        isGameOver = false;
+        gameOverReason = '';
+      }
+
+      const banner = document.getElementById('statusBanner');
+      if (isBanned) {
+        banner.textContent = 'Вы заблокированы администратором';
+        banner.classList.add('visible');
+      } else if (isGameOver) {
+        banner.textContent = gameOverReason;
+        banner.classList.add('visible');
+      } else {
+        banner.classList.remove('visible');
+      }
+
+      updateConfirmButton();
+    }
+
+    // =========================================================================
+    // 8. ОТРИСОВКА ХОЛСТА И КАМЕРА
+    // =========================================================================
+    function resizeCanvas() {
+      const rect = viewportWrap.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      mainCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      mainCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      render();
+    }
+
+    function fitCameraToCenter() {
+      const rect = viewportWrap.getBoundingClientRect();
+      const minDim = Math.min(rect.width, rect.height);
+      zoom = clamp(Math.floor((minDim * 0.85) / GRID_SIZE * 10) / 10, MIN_ZOOM, 8);
+      camX = GRID_SIZE / 2;
+      camY = GRID_SIZE / 2;
+      updateCenterSelection();
+      render();
+    }
+
+    function flyToPixel(x, y, targetZoom = 12) {
+      camX = clamp(x + 0.5, 0, GRID_SIZE);
+      camY = clamp(y + 0.5, 0, GRID_SIZE);
+      zoom = clamp(targetZoom, MIN_ZOOM, MAX_ZOOM);
+      selectCell(x, y);
+      render();
+    }
+
+    function screenToWorld(sx, sy) {
+      const rect = viewportWrap.getBoundingClientRect();
+      const wx = Math.floor((sx - rect.width / 2) / zoom + camX);
+      const wy = Math.floor((sy - rect.height / 2) / zoom + camY);
+      return { x: wx, y: wy };
+    }
+
+    function updateCenterSelection() {
+      if (activeMode !== 'crosshair') return;
+      const cx = clamp(Math.floor(camX), 0, GRID_SIZE - 1);
+      const cy = clamp(Math.floor(camY), 0, GRID_SIZE - 1);
+      selectCell(cx, cy);
+    }
+
+    function selectCell(x, y) {
+      if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE) return;
+      selectedPixel = { x, y };
+      const info = pixelData.get(keyOf(x, y));
+      const dot = document.getElementById('inspectColorDot');
+      const txt = document.getElementById('inspectText');
+
+      if (info && info.color) {
+        dot.style.background = info.color;
+        if (info.user_id) {
+          const authorLabel = info.username ? `@${info.username}` : `id:${info.user_id}`;
+          const timeStr = formatTimeAgo(info.updated_at);
+          txt.textContent = `(${x}, ${y}) • ${authorLabel}${timeStr ? ' • ' + timeStr : ''}`;
+          lastClickedAuthor = { user_id: info.user_id, username: info.username };
+          updateAdminAuthorInfo();
+        } else {
+          txt.textContent = `(${x}, ${y}) • Свободно`;
+        }
+      } else {
+        dot.style.background = DEFAULT_COLOR;
+        txt.textContent = `(${x}, ${y}) • Свободно`;
+      }
+    }
+
+    function paintBufferPixel(x, y, color) {
+      bufferCtx.fillStyle = color || DEFAULT_COLOR;
+      bufferCtx.fillRect(x, y, 1, 1);
+    }
+
+    function render() {
+      const rect = viewportWrap.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+
+      mainCtx.clearRect(0, 0, w, h);
+
+      const left = w / 2 - camX * zoom;
+      const top = h / 2 - camY * zoom;
+      const size = GRID_SIZE * zoom;
+
+      // Тень и рамка полотна
+      mainCtx.save();
+      mainCtx.fillStyle = '#ffffff';
+      mainCtx.fillRect(left, top, size, size);
+
+      mainCtx.imageSmoothingEnabled = false;
+      mainCtx.drawImage(bufferCanvas, left, top, size, size);
+
+      // Черновик кисти
+      if (draftPixels.size > 0) {
+        draftPixels.forEach((color, k) => {
+          const [px, py] = k.split(',').map(Number);
+          mainCtx.fillStyle = color;
+          mainCtx.fillRect(left + px * zoom, top + py * zoom, zoom, zoom);
+          mainCtx.strokeStyle = 'rgba(37, 99, 235, 0.75)';
+          mainCtx.lineWidth = Math.max(1, zoom * 0.08);
+          mainCtx.strokeRect(left + px * zoom, top + py * zoom, zoom, zoom);
+        });
+      }
+
+      // Трафарет
+      if (stencil.img) {
+        mainCtx.globalAlpha = stencil.opacity;
+        mainCtx.drawImage(
+          stencil.img,
+          left + stencil.x * zoom,
+          top + stencil.y * zoom,
+          stencil.width * zoom,
+          stencil.height * zoom
+        );
+        mainCtx.globalAlpha = 1;
+      }
+
+      // Сетка (вручную или автоматически при zoom >= 6)
+      const showGrid = gridManual || zoom >= 6;
+      if (showGrid && zoom >= 2.5) {
+        mainCtx.strokeStyle = 'rgba(100, 116, 139, 0.28)';
+        mainCtx.lineWidth = 1;
+        mainCtx.beginPath();
+        const startX = Math.max(0, Math.floor(camX - w / (2 * zoom)));
+        const endX = Math.min(GRID_SIZE, Math.ceil(camX + w / (2 * zoom)));
+        const startY = Math.max(0, Math.floor(camY - h / (2 * zoom)));
+        const endY = Math.min(GRID_SIZE, Math.ceil(camY + h / (2 * zoom)));
+
+        for (let i = startX; i <= endX; i++) {
+          const gx = Math.round(left + i * zoom) + 0.5;
+          mainCtx.moveTo(gx, top + startY * zoom);
+          mainCtx.lineTo(gx, top + endY * zoom);
+        }
+        for (let j = startY; j <= endY; j++) {
+          const gy = Math.round(top + j * zoom) + 0.5;
+          mainCtx.moveTo(left + startX * zoom, gy);
+          mainCtx.lineTo(left + endX * zoom, gy);
+        }
+        mainCtx.stroke();
+      }
+
+      // Граница полотна
+      mainCtx.strokeStyle = 'rgba(100, 116, 139, 0.6)';
+      mainCtx.lineWidth = 2;
+      mainCtx.strokeRect(left, top, size, size);
+
+      // Подсветка выбранной клетки
+      if (selectedPixel) {
+        const sx = left + selectedPixel.x * zoom;
+        const sy = top + selectedPixel.y * zoom;
+        mainCtx.strokeStyle = activeMode === 'eraser' ? '#ef4444' : '#2563eb';
+        mainCtx.lineWidth = Math.max(1.5, zoom * 0.12);
+        mainCtx.strokeRect(sx, sy, zoom, zoom);
+      }
+
+      mainCtx.restore();
+      document.getElementById('zoomBadge').textContent = `${zoom.toFixed(1).replace(/\.0$/, '')}x`;
+    }
+
+    // =========================================================================
+    // 9. УПРАВЛЕНИЕ ПОИНТЕРАМИ (ЗУМ, ПАН, КИСТЬ, ПИПЕТКА, ЛАСТИК)
+    // =========================================================================
+    const activePointers = new Map();
+    let lastPinchDist = null;
+    let lastPinchMid = null;
+    let panStart = null;
+    let pointerMoved = false;
+    let lastBrushCell = null;
+
+    function addBrushCell(x, y) {
+      if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE) return;
+      const k = keyOf(x, y);
+      if (draftPixels.has(k)) {
+        if (draftPixels.get(k) !== selectedColor) {
+          draftPixels.set(k, selectedColor);
+          render();
+        }
+        return;
+      }
+      if (draftPixels.size >= energy) {
+        showToast(`Недостаточно энергии (макс. ${energy})`);
+        return;
+      }
+      draftPixels.set(k, selectedColor);
+      selectCell(x, y);
+      updateConfirmButton();
+      render();
+    }
+
+    function drawBrushLine(x0, y0, x1, y1) {
+      let dx = Math.abs(x1 - x0);
+      let dy = Math.abs(y1 - y0);
+      let sx = x0 < x1 ? 1 : -1;
+      let sy = y0 < y1 ? 1 : -1;
+      let err = dx - dy;
+
+      while (true) {
+        addBrushCell(x0, y0);
+        if (x0 === x1 && y0 === y1) break;
+        const e2 = 2 * err;
+        if (e2 > -dy) { err -= dy; x0 += sx; }
+        if (e2 < dx) { err += dx; y0 += sy; }
+      }
+    }
+
+    mainCanvas.addEventListener('pointerdown', (e) => {
+      mainCanvas.setPointerCapture(e.pointerId);
+      const rect = viewportWrap.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      activePointers.set(e.pointerId, { x: px, y: py });
+      pointerMoved = false;
+
+      if (activePointers.size === 1) {
+        panStart = { x: px, y: py, camX, camY };
+        if (activeMode === 'brush') {
+          const cell = screenToWorld(px, py);
+          lastBrushCell = cell;
+          addBrushCell(cell.x, cell.y);
+        }
+      } else if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        lastPinchMid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+      }
+    });
+
+    mainCanvas.addEventListener('pointermove', (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      const rect = viewportWrap.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      activePointers.set(e.pointerId, { x: px, y: py });
+
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+
+        if (lastPinchDist && lastPinchMid) {
+          const factor = dist / lastPinchDist;
+          const newZoom = clamp(zoom * factor, MIN_ZOOM, MAX_ZOOM);
+
+          const worldBeforeX = (mid.x - rect.width / 2) / zoom + camX;
+          const worldBeforeY = (mid.y - rect.height / 2) / zoom + camY;
+
+          zoom = newZoom;
+          camX = clamp(worldBeforeX - (mid.x - rect.width / 2) / zoom, -10, GRID_SIZE + 10);
+          camY = clamp(worldBeforeY - (mid.y - rect.height / 2) / zoom, -10, GRID_SIZE + 10);
+
+          camX -= (mid.x - lastPinchMid.x) / zoom;
+          camY -= (mid.y - lastPinchMid.y) / zoom;
+          updateCenterSelection();
+          render();
+        }
+        lastPinchDist = dist;
+        lastPinchMid = mid;
+        pointerMoved = true;
+        return;
+      }
+
+      if (activePointers.size === 1) {
+        if (activeMode === 'brush') {
+          const cell = screenToWorld(px, py);
+          if (lastBrushCell) {
+            drawBrushLine(lastBrushCell.x, lastBrushCell.y, cell.x, cell.y);
+          } else {
+            addBrushCell(cell.x, cell.y);
+          }
+          lastBrushCell = cell;
+          pointerMoved = true;
+        } else if (panStart) {
+          const dx = px - panStart.x;
+          const dy = py - panStart.y;
+          if (Math.hypot(dx, dy) > 4) pointerMoved = true;
+          camX = clamp(panStart.camX - dx / zoom, -10, GRID_SIZE + 10);
+          camY = clamp(panStart.camY - dy / zoom, -10, GRID_SIZE + 10);
+          updateCenterSelection();
+          render();
+        }
+      }
+    });
+
+    function handleTap(px, py) {
+      const cell = screenToWorld(px, py);
+      if (cell.x < 0 || cell.x >= GRID_SIZE || cell.y < 0 || cell.y >= GRID_SIZE) return;
+
+      if (activeMode === 'eyedropper') {
+        const info = pixelData.get(keyOf(cell.x, cell.y));
+        const picked = info ? info.color : DEFAULT_COLOR;
+        setActiveColor(picked);
+        haptic('light');
+        showToast(`Цвет выбран: ${picked}`);
+        setMode('crosshair');
+        selectCell(cell.x, cell.y);
+        render();
+        return;
+      }
+
+      if (activeMode === 'eraser' && isAdmin) {
+        eraseArea(cell.x, cell.y, eraserSize);
+        return;
+      }
+
+      if (activeMode === 'crosshair') {
+        camX = cell.x + 0.5;
+        camY = cell.y + 0.5;
+        selectCell(cell.x, cell.y);
+        render();
+      }
+    }
+
+    mainCanvas.addEventListener('pointerup', (e) => {
+      const rect = viewportWrap.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+
+      if (activePointers.size === 1 && !pointerMoved && activeMode !== 'brush') {
+        handleTap(px, py);
+      }
+
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) {
+        lastPinchDist = null;
+        lastPinchMid = null;
+      }
+      if (activePointers.size === 0) {
+        panStart = null;
+        lastBrushCell = null;
+      }
+    });
+
+    mainCanvas.addEventListener('pointercancel', (e) => {
+      activePointers.delete(e.pointerId);
+      lastPinchDist = null;
+      lastPinchMid = null;
+      panStart = null;
+      lastBrushCell = null;
+    });
+
+    mainCanvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = viewportWrap.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      const factor = e.deltaY < 0 ? 1.18 : 0.85;
+      const newZoom = clamp(zoom * factor, MIN_ZOOM, MAX_ZOOM);
+
+      const worldX = (px - rect.width / 2) / zoom + camX;
+      const worldY = (py - rect.height / 2) / zoom + camY;
+
+      zoom = newZoom;
+      camX = clamp(worldX - (px - rect.width / 2) / zoom, -10, GRID_SIZE + 10);
+      camY = clamp(worldY - (py - rect.height / 2) / zoom, -10, GRID_SIZE + 10);
+
+      updateCenterSelection();
+      render();
+    }, { passive: false });
+
+    // =========================================================================
+    // 10. ПАЛИТРА И РЕЖИМЫ
+    // =========================================================================
+    function buildPalette() {
+      const grid = document.getElementById('paletteGrid');
+      grid.innerHTML = '';
+      PALETTE.forEach((hex) => {
+        const btn = document.createElement('button');
+        btn.className = 'swatch' + (hex === selectedColor ? ' active' : '');
+        btn.style.background = hex;
+        btn.title = hex;
+        btn.addEventListener('click', () => {
+          setActiveColor(hex);
+          haptic('light');
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function setActiveColor(hex) {
+      selectedColor = hex.toUpperCase();
+      document.querySelectorAll('.swatch').forEach((el) => {
+        el.classList.toggle('active', el.title.toUpperCase() === selectedColor);
+      });
+    }
+
+    function setMode(mode) {
+      activeMode = mode;
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mode === mode);
+      });
+      document.getElementById('crosshairOverlay').classList.toggle('visible', mode === 'crosshair');
+      document.getElementById('adminEraserBar').classList.toggle('visible', mode === 'eraser' && isAdmin);
+      if (mode === 'crosshair') {
+        updateCenterSelection();
+        render();
+      }
+      updateConfirmButton();
+    }
+
+    function updateConfirmButton() {
+      const btn = document.getElementById('btnConfirm');
+      const clearBtn = document.getElementById('btnClearDraft');
+      const count = activeMode === 'brush' ? draftPixels.size : 1;
+
+      clearBtn.classList.toggle('visible', draftPixels.size > 0);
+
+      if (isBanned) {
+        btn.textContent = 'Аккаунт заблокирован';
+        btn.disabled = true;
+        return;
+      }
+      if (isGameOver) {
+        btn.textContent = 'Игра завершена';
+        btn.disabled = true;
+        return;
+      }
+      if (activeMode === 'eraser') {
+        btn.textContent = `Ластик ${eraserSize}×${eraserSize} активен`;
+        btn.disabled = true;
+        return;
+      }
+      if (activeMode === 'eyedropper') {
+        btn.textContent = 'Кликните по пикселю на карте';
+        btn.disabled = true;
+        return;
+      }
+      if (activeMode === 'brush') {
+        btn.textContent = `Подтвердить (${count})`;
+        btn.disabled = count === 0 || energy < count;
+      } else {
+        btn.textContent = 'Поставить (1)';
+        btn.disabled = energy < 1;
+      }
+    }
+
+    // =========================================================================
+    // 11. SUPABASE: ЗАГРУЗКА, ПОДПИСКИ, ЗАПИСЬ
+    // =========================================================================
+    async function initPlayer() {
+      try {
+        const { data: existing } = await sb
+          .from('players')
+          .select('user_id, is_banned')
+          .eq('user_id', tgUser.id)
+          .maybeSingle();
+
+        if (existing && existing.is_banned) {
+          isBanned = true;
+        }
+
+        await sb.from('players').upsert({
+          user_id: tgUser.id,
+          username: tgUser.username || null,
+          first_name: tgUser.first_name || 'Игрок',
+          last_active: new Date().toISOString()
+        }, { onConflict: 'user_id' });
+      } catch (err) {
+        console.error('initPlayer error:', err);
+      }
+    }
+
+    async function loadGameConfig() {
+      try {
+        const { data } = await sb
+          .from('game_config')
+          .select('*')
+          .limit(1)
+          .maybeSingle();
+        if (data) {
+          gameConfig = data;
+        }
+      } catch (err) {
+        console.error('loadGameConfig error:', err);
+      }
+    }
+
+    async function loadPixelHistoryCount() {
+      try {
+        const { count, error } = await sb
+          .from('pixel_history')
+          .select('*', { count: 'exact', head: true });
+        if (!error && typeof count === 'number') {
+          totalPixelsPlaced = count;
+        }
+      } catch (err) {
+        console.error('loadPixelHistoryCount error:', err);
+      }
+    }
+
+    async function loadAllPixels() {
+      pixelData.clear();
+      bufferCtx.fillStyle = DEFAULT_COLOR;
+      bufferCtx.fillRect(0, 0, GRID_SIZE, GRID_SIZE);
+
+      let offset = 0;
+      const pageSize = 1000;
+      while (true) {
+        const { data, error } = await sb
+          .from('pixels')
+          .select('x, y, color, user_id, username, updated_at')
+          .range(offset, offset + pageSize - 1);
+
+        if (error) {
+          console.error('loadAllPixels error:', error);
+          break;
+        }
+        if (!data || data.length === 0) break;
+
+        for (const row of data) {
+          pixelData.set(keyOf(row.x, row.y), row);
+          paintBufferPixel(row.x, row.y, row.color);
+        }
+
+        if (data.length < pageSize) break;
+        offset += pageSize;
+      }
+      render();
+      selectCell(selectedPixel.x, selectedPixel.y);
+    }
+
+    function subscribeRealtime() {
+      // 1. Новые пиксели в реальном времени
+      sb.channel('pixels-realtime')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'pixels' },
+          (payload) => {
+            if (payload.eventType === 'DELETE') {
+              const oldRow = payload.old;
+              if (oldRow && typeof oldRow.x === 'number' && typeof oldRow.y === 'number') {
+                pixelData.delete(keyOf(oldRow.x, oldRow.y));
+                paintBufferPixel(oldRow.x, oldRow.y, DEFAULT_COLOR);
+                render();
+              }
+              return;
+            }
+            const row = payload.new;
+            if (row && typeof row.x === 'number' && typeof row.y === 'number') {
+              pixelData.set(keyOf(row.x, row.y), row);
+              paintBufferPixel(row.x, row.y, row.color);
+              if (selectedPixel.x === row.x && selectedPixel.y === row.y) {
+                selectCell(row.x, row.y);
+              }
+              render();
+            }
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'pixel_history' },
+          () => {
+            totalPixelsPlaced += 1;
+            checkGameStatus();
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'game_config' },
+          (payload) => {
+            if (payload.new) {
+              gameConfig = payload.new;
+              loadPixelHistoryCount().then(() => {
+                loadAllPixels();
+                checkGameStatus();
+              });
+            }
+          }
+        )
+        .subscribe();
+
+      // 2. Онлайн через Supabase Realtime Presence
+      const presenceChannel = sb.channel('online-users', {
+        config: { presence: { key: String(tgUser.id) } }
+      });
+
+      presenceChannel
+        .on('presence', { event: 'sync' }, () => {
+          const state = presenceChannel.presenceState();
+          const count = Math.max(1, Object.keys(state).length);
+          document.getElementById('onlineCount').textContent = count;
+        })
+        .subscribe(async (status) => {
+          if (status === 'SUBSCRIBED') {
+            await presenceChannel.track({
+              user_id: tgUser.id,
+              username: tgUser.username || tgUser.first_name || 'player',
+              online_at: new Date().toISOString()
+            });
+          }
+        });
+    }
+
+    async function confirmPixels() {
+      if (isGameOver || isBanned) return;
+
+      const now = Date.now();
+      if (now - lastConfirmTime < COOLDOWN_MS) {
+        showToast('Подождите 0.5 сек...');
+        return;
+      }
+
+      // Проверка актуального статуса бана
+      const { data: playerCheck } = await sb
+        .from('players')
+        .select('is_banned')
+        .eq('user_id', tgUser.id)
+        .maybeSingle();
+      if (playerCheck && playerCheck.is_banned) {
+        isBanned = true;
+        checkGameStatus();
+        haptic('error');
+        return;
+      }
+
+      let pixelsToPlace = [];
+      if (activeMode === 'brush') {
+        if (draftPixels.size === 0) return;
+        draftPixels.forEach((color, k) => {
+          const [x, y] = k.split(',').map(Number);
+          pixelsToPlace.push({ x, y, color });
+        });
+      } else {
+        pixelsToPlace.push({
+          x: selectedPixel.x,
+          y: selectedPixel.y,
+          color: selectedColor
+        });
+      }
+
+      if (!spendEnergy(pixelsToPlace.length)) {
+        haptic('error');
+        showToast('Недостаточно энергии!');
+        return;
+      }
+
+      lastConfirmTime = now;
+      const timestamp = new Date().toISOString();
+      const uname = tgUser.username || tgUser.first_name || `id${tgUser.id}`;
+
+      const upsertRows = pixelsToPlace.map((p) => ({
+        x: p.x,
+        y: p.y,
+        color: p.color,
+        user_id: tgUser.id,
+        username: uname,
+        updated_at: timestamp
+      }));
+
+      const historyRows = pixelsToPlace.map((p) => ({
+        x: p.x,
+        y: p.y,
+        color: p.color,
+        user_id: tgUser.id,
+        username: uname,
+        created_at: timestamp
+      }));
+
+      // Оптимистичное обновление
+      for (const r of upsertRows) {
+        pixelData.set(keyOf(r.x, r.y), r);
+        paintBufferPixel(r.x, r.y, r.color);
+      }
+      if (activeMode === 'brush') {
+        draftPixels.clear();
+      }
+      render();
+      selectCell(selectedPixel.x, selectedPixel.y);
+      haptic('medium');
+
+      const { error: errPix } = await sb.from('pixels').upsert(upsertRows, { onConflict: 'x,y' });
+      const { error: errHist } = await sb.from('pixel_history').insert(historyRows);
+
+      if (errPix || errHist) {
+        console.error('Save error:', errPix || errHist);
+        haptic('error');
+        showToast('Ошибка сохранения в базу');
+      } else {
+        haptic('success');
+      }
+      updateConfirmButton();
+    }
+
+    // =========================================================================
+    // 12. ТАЙМЛАПС
+    // =========================================================================
+    const tlCanvas = document.getElementById('timelapseCanvas');
+    const tlCtx = tlCanvas.getContext('2d');
+
+    function resetTimelapseCanvas() {
+      tlCtx.fillStyle = DEFAULT_COLOR;
+      tlCtx.fillRect(0, 0, GRID_SIZE, GRID_SIZE);
+      tlIndex = 0;
+      document.getElementById('tlCounter').textContent = `0 / ${tlEvents.length}`;
+    }
+
+    async function loadTimelapseData() {
+      tlPlaying = false;
+      clearInterval(tlTimer);
+      document.getElementById('btnTlPlay').textContent = '▶ Старт';
+      document.getElementById('tlStatus').textContent = 'Загрузка истории...';
+
+      let query = sb
+        .from('pixel_history')
+        .select('x, y, color, created_at')
+        .order('created_at', { ascending: true })
+        .limit(15000);
+
+      if (tlPeriod === '1h') {
+        query = query.gte('created_at', new Date(Date.now() - 3600 * 1000).toISOString());
+      } else if (tlPeriod === '24h') {
+        query = query.gte('created_at', new Date(Date.now() - 24 * 3600 * 1000).toISOString());
+      }
+
+      const { data, error } = await query;
+      if (error) {
+        document.getElementById('tlStatus').textContent = 'Ошибка загрузки истории';
+        return;
+      }
+      tlEvents = data || [];
+      resetTimelapseCanvas();
+      document.getElementById('tlStatus').textContent = tlEvents.length
+        ? `Готово записей: ${tlEvents.length}`
+        : 'За выбранный период пикселей нет';
+    }
+
+    function toggleTimelapsePlay() {
+      if (tlEvents.length === 0) {
+        loadTimelapseData().then(() => {
+          if (tlEvents.length > 0) startTimelapseLoop();
+        });
+        return;
+      }
+      if (tlPlaying) {
+        tlPlaying = false;
+        clearInterval(tlTimer);
+        document.getElementById('btnTlPlay').textContent = '▶ Продолжить';
+      } else {
+        if (tlIndex >= tlEvents.length) resetTimelapseCanvas();
+        startTimelapseLoop();
+      }
+    }
+
+    function startTimelapseLoop() {
+      tlPlaying = true;
+      document.getElementById('btnTlPlay').textContent = '⏸ Пауза';
+      clearInterval(tlTimer);
+
+      const batchPerTick = Math.max(1, Math.ceil((tlEvents.length / 250) * tlSpeed));
+      tlTimer = setInterval(() => {
+        if (!tlPlaying) return;
+        const end = Math.min(tlEvents.length, tlIndex + batchPerTick);
+        for (let i = tlIndex; i < end; i++) {
+          const ev = tlEvents[i];
+          tlCtx.fillStyle = ev.color;
+          tlCtx.fillRect(ev.x, ev.y, 1, 1);
+        }
+        tlIndex = end;
+        document.getElementById('tlCounter').textContent = `${tlIndex} / ${tlEvents.length}`;
+        if (tlIndex >= tlEvents.length) {
+          tlPlaying = false;
+          clearInterval(tlTimer);
+          document.getElementById('btnTlPlay').textContent = '▶ Повторить';
+        }
+      }, 25);
+    }
+
+    // =========================================================================
+    // 13. ТРАФАРЕТ
+    // =========================================================================
+    document.getElementById('stencilFile').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          stencil.img = img;
+          const ratio = img.height / img.width;
+          stencil.width = Number(document.getElementById('rngWidth').value);
+          stencil.height = Math.max(1, Math.round(stencil.width * ratio));
+          render();
+          showToast('Трафарет загружен');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('rngOpacity').addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      stencil.opacity = val / 100;
+      document.getElementById('valOpacity').textContent = `${val}%`;
+      render();
+    });
+
+    document.getElementById('rngWidth').addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      stencil.width = val;
+      if (stencil.img) {
+        stencil.height = Math.max(1, Math.round(val * (stencil.img.height / stencil.img.width)));
+      }
+      document.getElementById('valWidth').textContent = String(val);
+      render();
+    });
+
+    document.getElementById('rngOffsetX').addEventListener('input', (e) => {
+      stencil.x = Number(e.target.value);
+      document.getElementById('valOffsetX').textContent = String(stencil.x);
+      render();
+    });
+
+    document.getElementById('rngOffsetY').addEventListener('input', (e) => {
+      stencil.y = Number(e.target.value);
+      document.getElementById('valOffsetY').textContent = String(stencil.y);
+      render();
+    });
+
+    document.getElementById('btnRemoveStencil').addEventListener('click', () => {
+      stencil.img = null;
+      document.getElementById('stencilFile').value = '';
+      render();
+      showToast('Трафарет удалён');
+    });
+
+    // =========================================================================
+    // 14. ЭКСПОРТ PNG, ЛОГ, ПОДЕЛИТЬСЯ
+    // =========================================================================
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const scale = 10; // 1600x1600
+      const out = document.createElement('canvas');
+      out.width = GRID_SIZE * scale;
+      out.height = GRID_SIZE * scale;
+      const octx = out.getContext('2d');
+      octx.imageSmoothingEnabled = false;
+      octx.fillStyle = DEFAULT_COLOR;
+      octx.fillRect(0, 0, out.width, out.height);
+      octx.drawImage(bufferCanvas, 0, 0, out.width, out.height);
+
+      const link = document.createElement('a');
+      link.download = `groundd_pixel_battle_${Date.now()}.png`;
+      link.href = out.toDataURL('image/png');
+      link.click();
+      haptic('success');
+      showToast('Карта 1600×1600 сохранена');
+    });
+
+    async function openUserLog() {
+      openModal('modalLog');
+      const listEl = document.getElementById('logList');
+      listEl.innerHTML = 'Загрузка...';
+
+      const { data, error } = await sb
+        .from('pixel_history')
+        .select('x, y, color, created_at')
+        .eq('user_id', tgUser.id)
+        .order('created_at', { ascending: false })
+        .limit(40);
+
+      if (error || !data || data.length === 0) {
+        listEl.innerHTML = '<div style="color:var(--text-secondary);">Вы ещё не поставили ни одного пикселя.</div>';
+        return;
+      }
+
+      listEl.innerHTML = '';
+      data.forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'log-item';
+        row.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="width:14px;height:14px;border-radius:4px;background:${item.color};border:1px solid rgba(128,128,128,0.4);display:inline-block;"></span>
+            <strong>(${item.x}, ${item.y})</strong>
+          </div>
+          <span style="color:var(--text-secondary);">${formatTimeAgo(item.created_at)}</span>
+        `;
+        row.addEventListener('click', () => {
+          closeModal('modalLog');
+          flyToPixel(item.x, item.y, 14);
+        });
+        listEl.appendChild(row);
+      });
+    }
+
+    document.getElementById('btnShare').addEventListener('click', () => {
+      const shareUrl = `https://t.me/${BOT_USERNAME}?startapp=${selectedPixel.x}_${selectedPixel.y}`;
+      const shareText = `Смотри пиксель (${selectedPixel.x}, ${selectedPixel.y}) в GrounDD Пиксель Батл!`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl).catch(() => {});
+      }
+      if (tg && typeof tg.openTelegramLink === 'function') {
+        tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`);
+      } else {
+        showToast(`Ссылка скопирована: ${shareUrl}`);
+      }
+      haptic('light');
+    });
+
+    // =========================================================================
+    // 15. АДМИН-ПАНЕЛЬ (ТОЛЬКО ADMIN_IDS)
+    // =========================================================================
+    if (isAdmin) {
+      document.getElementById('btnAdmin').style.display = 'inline-flex';
+    }
+
+    function updateAdminAuthorInfo() {
+      const el = document.getElementById('adminTargetInfo');
+      if (!lastClickedAuthor) {
+        el.textContent = 'Нет выбранного автора';
+        return;
+      }
+      const label = lastClickedAuthor.username ? `@${lastClickedAuthor.username}` : 'Без username';
+      el.textContent = `Автор: ${label} (ID: ${lastClickedAuthor.user_id})`;
+    }
+
+    async function eraseArea(cx, cy, size) {
+      if (!isAdmin) return;
+      const half = Math.floor(size / 2);
+      const startX = clamp(cx - half, 0, GRID_SIZE - 1);
+      const startY = clamp(cy - half, 0, GRID_SIZE - 1);
+      const endX = clamp(startX + size - 1, 0, GRID_SIZE - 1);
+      const endY = clamp(startY + size - 1, 0, GRID_SIZE - 1);
+
+      const now = new Date().toISOString();
+      const rows = [];
+      for (let x = startX; x <= endX; x++) {
+        for (let y = startY; y <= endY; y++) {
+          rows.push({
+            x,
+            y,
+            color: DEFAULT_COLOR,
+            user_id: null,
+            username: null,
+            updated_at: now
+          });
+          pixelData.set(keyOf(x, y), rows[rows.length - 1]);
+          paintBufferPixel(x, y, DEFAULT_COLOR);
+        }
+      }
+      render();
+      haptic('medium');
+
+      const { error } = await sb.from('pixels').upsert(rows, { onConflict: 'x,y' });
+      if (error) {
+        showToast('Ошибка ластика');
+      } else {
+        showToast(`Очищено ${size}×${size}`);
+      }
+    }
+
+    async function setBanStatus(ban) {
+      if (!isAdmin || !lastClickedAuthor) {
+        showToast('Сначала выберите пиксель игрока');
+        return;
+      }
+      const { error } = await sb
+        .from('players')
+        .update({ is_banned: ban })
+        .eq('user_id', lastClickedAuthor.user_id);
+
+      if (error) {
+        showToast('Ошибка обновления статуса');
+      } else {
+        showToast(ban ? `Игрок ${lastClickedAuthor.user_id} забанен` : `Игрок ${lastClickedAuthor.user_id} разбанен`);
+        haptic('success');
+      }
+    }
+
+    async function resetEvent() {
+      if (!isAdmin) return;
+      const confirmed = window.confirm('Точно сбросить весь холст, историю и начать таймер 72ч заново?');
+      if (!confirmed) return;
+
+      const nowIso = new Date().toISOString();
+      await sb.from('pixels').delete().gte('x', 0);
+      await sb.from('pixel_history').delete().gte('id', 0);
+      await sb.from('game_config').update({ started_at: nowIso }).eq('id', gameConfig.id || 1);
+
+      pixelData.clear();
+      bufferCtx.fillStyle = DEFAULT_COLOR;
+      bufferCtx.fillRect(0, 0, GRID_SIZE, GRID_SIZE);
+      totalPixelsPlaced = 0;
+      gameConfig.started_at = nowIso;
+      checkGameStatus();
+      render();
+      closeModal('modalAdmin');
+      haptic('success');
+      showToast('Ивент сброшен, 72 часа запущены!');
+    }
+
+    // =========================================================================
+    // 16. НАВЕШИВАНИЕ СОБЫТИЙ UI И СТАРТ
+    // =========================================================================
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+      if (id === 'modalTimelapse') {
+        tlPlaying = false;
+        clearInterval(tlTimer);
+      }
+    }
+
+    document.querySelectorAll('[data-close]').forEach((el) => {
+      el.addEventListener('click', () => closeModal(el.dataset.close));
+    });
+    document.querySelectorAll('.modal-backdrop').forEach((bg) => {
+      bg.addEventListener('click', (e) => {
+        if (e.target === bg) closeModal(bg.id);
+      });
+    });
+
+    document.getElementById('btnTimelapse').addEventListener('click', () => {
+      openModal('modalTimelapse');
+      loadTimelapseData();
+    });
+    document.getElementById('btnStencil').addEventListener('click', () => openModal('modalStencil'));
+    document.getElementById('btnInfo').addEventListener('click', () => openModal('modalInfo'));
+    document.getElementById('btnLog').addEventListener('click', openUserLog);
+    document.getElementById('btnAdmin').addEventListener('click', () => {
+      updateAdminAuthorInfo();
+      openModal('modalAdmin');
+    });
+
+    document.getElementById('btnGrid').addEventListener('click', (e) => {
+      gridManual = !gridManual;
+      e.currentTarget.classList.toggle('active', gridManual);
+      render();
+    });
+
+    document.getElementById('btnZoomIn').addEventListener('click', () => {
+      zoom = clamp(zoom * 1.35, MIN_ZOOM, MAX_ZOOM);
+      render();
+    });
+    document.getElementById('btnZoomOut').addEventListener('click', () => {
+      zoom = clamp(zoom / 1.35, MIN_ZOOM, MAX_ZOOM);
+      render();
+    });
+    document.getElementById('btnZoomReset').addEventListener('click', fitCameraToCenter);
+
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+
+    document.getElementById('btnClearDraft').addEventListener('click', () => {
+      draftPixels.clear();
+      updateConfirmButton();
+      render();
+    });
+
+    document.getElementById('btnConfirm').addEventListener('click', confirmPixels);
+
+    // Таймлапс контролы
+    document.querySelectorAll('#tlPeriodBtns button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#tlPeriodBtns button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        tlPeriod = btn.dataset.period;
+        loadTimelapseData();
+      });
+    });
+    document.querySelectorAll('#tlSpeedBtns button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#tlSpeedBtns button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        tlSpeed = Number(btn.dataset.speed);
+        if (tlPlaying) startTimelapseLoop();
+      });
+    });
+    document.getElementById('btnTlPlay').addEventListener('click', toggleTimelapsePlay);
+    document.getElementById('btnTlRestart').addEventListener('click', () => {
+      resetTimelapseCanvas();
+      startTimelapseLoop();
+    });
+
+    // Админ контролы
+    document.querySelectorAll('.admin-eraser-pick').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        eraserSize = Number(btn.dataset.size);
+        closeModal('modalAdmin');
+        setMode('eraser');
+      });
+    });
+    document.querySelectorAll('.eraser-size-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        eraserSize = Number(btn.dataset.size);
+        updateConfirmButton();
+      });
+    });
+    document.getElementById('btnExitEraser').addEventListener('click', () => setMode('crosshair'));
+    document.getElementById('btnAdminBan').addEventListener('click', () => setBanStatus(true));
+    document.getElementById('btnAdminUnban').addEventListener('click', () => setBanStatus(false));
+    document.getElementById('btnAdminReset').addEventListener('click', resetEvent);
+
+    // Обработка deep-link startapp=X_Y
+    function handleStartParam() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const startParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param)
+        || urlParams.get('tgWebAppStartParam')
+        || urlParams.get('startapp');
+
+      if (startParam && /^\d+_\d+$/.test(startParam)) {
+        const [sx, sy] = startParam.split('_').map(Number);
+        if (sx >= 0 && sx < GRID_SIZE && sy >= 0 && sy < GRID_SIZE) {
+          flyToPixel(sx, sy, 14);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    async function bootstrap() {
+      buildPalette();
+      loadEnergy();
+      updateEnergyUI();
+      resizeCanvas();
+
+      if (!handleStartParam()) {
+        fitCameraToCenter();
+      }
+
+      await Promise.all([
+        initPlayer(),
+        loadGameConfig(),
+        loadPixelHistoryCount(),
+        loadAllPixels()
+      ]);
+
+      checkGameStatus();
+      subscribeRealtime();
+
+      setInterval(() => {
+        updateEnergyUI();
+        checkGameStatus();
+      }, 1000);
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>
